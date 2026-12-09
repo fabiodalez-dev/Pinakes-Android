@@ -321,6 +321,7 @@
   "reservation_status_cancelled": "Cancelled",
   "reservation_status_active": "Active",
   "reservation_status_expired": "Expired",
+  "book_not_in_catalogue": "This book is no longer in the catalogue.",
   "book_error_load": "Couldn't load this book.",
   "snackbar_added_to_wishlist": "Added to wishlist",
   "snackbar_removed_from_wishlist": "Removed from wishlist",

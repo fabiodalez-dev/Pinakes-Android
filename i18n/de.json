@@ -321,6 +321,7 @@
   "reservation_status_cancelled": "Storniert",
   "reservation_status_active": "Aktiv",
   "reservation_status_expired": "Abgelaufen",
+  "book_not_in_catalogue": "Dieses Buch ist nicht mehr im Katalog.",
   "book_error_load": "Dieses Buch konnte nicht geladen werden.",
   "snackbar_added_to_wishlist": "Zur Wunschliste hinzugefügt",
   "snackbar_removed_from_wishlist": "Von der Wunschliste entfernt",

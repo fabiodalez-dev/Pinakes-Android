@@ -110,7 +110,7 @@ class BookDetailViewModel @Inject constructor(
                     val syncedAt = if (cached != null) catalog.lastSyncedAt() else null
                     _state.update {
                         if (cached != null) it.copy(content = UiState.Success(cached), offline = true, syncedAt = syncedAt)
-                        else it.copy(content = UiState.Error(res.message, res.code, R.string.book_error_load))
+                        else it.copy(content = bookLoadError(res))
                     }
                 }
             }
@@ -258,3 +258,16 @@ class BookDetailViewModel @Inject constructor(
 
     fun consumeRequestConfirmation() = _state.update { it.copy(requestConfirmation = null) }
 }
+
+/**
+ * The page's error for a failed book load. A 404 means the book is no longer in the catalogue:
+ * an archived title still appears in Library while the reader holds its copy or a request on it,
+ * and the server answers 404 for its page. That case gets its own wording and is tagged
+ * [ErrorCodes.NOT_FOUND] so the page offers no Retry, which could only fail again.
+ */
+internal fun bookLoadError(failure: ApiResult.Failure): UiState.Error =
+    if (failure.httpStatus == 404 || failure.code == ErrorCodes.NOT_FOUND) {
+        UiState.Error("", ErrorCodes.NOT_FOUND, R.string.book_not_in_catalogue)
+    } else {
+        UiState.Error(failure.message, failure.code, R.string.book_error_load)
+    }
