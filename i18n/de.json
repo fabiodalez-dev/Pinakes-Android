@@ -148,6 +148,7 @@
   "library_due_on": "Fällig %1$s",
   "library_borrowed_on": "Ausgeliehen am %1$s",
   "library_queue_position": "Warteschlange #%1$d",
+  "library_book_removed": "Buch nicht mehr im Katalog",
   "library_cancel": "Abbrechen",
   "library_confirm_cancel_title": "Reservierung stornieren?",
   "library_confirm_cancel_body": "Dadurch wird deine offene Anfrage für dieses Buch zurückgezogen.",

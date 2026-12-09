@@ -35,6 +35,14 @@ object StatusMapping {
 
     fun loanGroup(loan: LoanItem): LoanGroup = loanGroup(calendarStatus(loan.status, loan.isOverdue))
 
+    /**
+     * The book behind a pending request was removed from the catalogue. Since Mobile API
+     * 0.9.7 `/me/loans` keeps listing such a request, so the reader can still see and cancel
+     * it, with an empty `title` and no cover: the row names the book as removed and does not
+     * open a detail page that would only answer 404.
+     */
+    fun isBookRemoved(loan: LoanItem): Boolean = loan.title.isBlank()
+
     fun loan(stato: String, serverLabel: String? = null): Pair<AvailabilityStatus, StatusLabel> = when (stato) {
         // Active, on time — available-green (this is the good state).
         "in_corso" -> AvailabilityStatus.Available to StatusLabel(R.string.loan_status_on_loan)

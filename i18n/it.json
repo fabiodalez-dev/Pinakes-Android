@@ -148,6 +148,7 @@
   "library_due_on": "Scadenza %1$s",
   "library_borrowed_on": "Preso in prestito il %1$s",
   "library_queue_position": "In coda #%1$d",
+  "library_book_removed": "Libro non più in catalogo",
   "library_cancel": "Annulla",
   "library_confirm_cancel_title": "Annullare la prenotazione?",
   "library_confirm_cancel_body": "Verrà ritirata la tua richiesta in attesa per questo libro.",
