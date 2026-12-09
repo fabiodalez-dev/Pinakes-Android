@@ -271,16 +271,15 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.LoanRow(
                 stringResource(R.string.library_borrowed_on, DateFormat.date(requireNotNull(date.value)))
         }
     }
-    val bookRemoved = StatusMapping.isBookRemoved(loan)
     MediaRow(
         modifier = Modifier.animateItem(),
-        title = if (bookRemoved) stringResource(R.string.library_book_removed) else loan.title,
+        title = loan.title,
         coverUrl = loan.coverUrl,
         line1 = dateLine,
         line1Color = if (attention) MaterialTheme.colorScheme.error else null,
         status = status,
         statusLabel = label,
-        onClick = if (bookRemoved) null else ({ onBookClick(loan.bookId) }),
+        onClick = { onBookClick(loan.bookId) },
         trailing = if (loan.cancellable && onCancel != null) {
             {
                 TextButton(

@@ -195,7 +195,11 @@ fun BookDetailScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (val content = state.content) {
                 is UiState.Loading -> LoadingState(label = stringResource(R.string.book_loading))
-                is UiState.Error -> ErrorState(message = content.resolvedMessage(), onRetry = vm::load)
+                is UiState.Error -> ErrorState(
+                    message = content.resolvedMessage(),
+                    // A book no longer in the catalogue stays gone: Retry would only fail again.
+                    onRetry = if (content.code == ErrorCodes.NOT_FOUND) null else vm::load,
+                )
                 is UiState.Success -> DetailContent(
                     book = content.data,
                     wishlisted = state.wishlisted,
