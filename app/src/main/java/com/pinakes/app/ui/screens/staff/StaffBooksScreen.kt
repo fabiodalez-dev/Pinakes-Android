@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +15,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -44,7 +49,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pinakes.app.R
+import com.pinakes.app.data.model.StaffBookFilters
 import com.pinakes.app.data.model.StaffBookRow
+import com.pinakes.app.data.model.Supplier
+import com.pinakes.app.data.repository.Staff090CatalogueRepository
+import com.pinakes.app.data.store.FeatureStore
+import com.pinakes.app.data.store.InstanceFeatures
 import com.pinakes.app.data.network.ApiResult
 import com.pinakes.app.ui.common.isOffline
 import com.pinakes.app.ui.common.serverMessage
@@ -84,12 +94,26 @@ data class StaffBooksUiState(
     val snackbar: String? = null,
     val snackbarRes: Int? = null,
     val forbidden: Boolean = false,
+    val filters: StaffBookFilters = StaffBookFilters(),
+    /** Mobile API 1.13.0 (`staff_book_filters`): the web list's status filter. */
+    val canFilterStatus: Boolean = false,
+    /** The same, and the Desiderata plugin on: the web shows its wanted filter only then. */
+    val canFilterWanted: Boolean = false,
+    /** The suppliers module and its staff area are on. */
+    val canFilterSupplier: Boolean = false,
+    /** Loaded the first time the filter sheet opens; null until then. */
+    val suppliers: List<Supplier>? = null,
+    val suppliersError: Boolean = false,
 )
 
 @HiltViewModel
-class StaffBooksViewModel @Inject constructor(private val staff: StaffRepository) : ViewModel() {
+class StaffBooksViewModel @Inject constructor(
+    private val staff: StaffRepository,
+    private val catalogue: Staff090CatalogueRepository,
+    featureStore: FeatureStore,
+) : ViewModel() {
 
-    private val _state = MutableStateFlow(StaffBooksUiState())
+    private val _state = MutableStateFlow(initialState(featureStore.features.value))
     val state: StateFlow<StaffBooksUiState> = _state.asStateFlow()
     private var searchJob: Job? = null
     private var generation = 0
@@ -107,13 +131,36 @@ class StaffBooksViewModel @Inject constructor(private val staff: StaffRepository
 
     fun refresh() = reload(pull = true)
 
+    /** Applies [filters] and reloads from the first page; an unchanged set does nothing. */
+    fun applyFilters(filters: StaffBookFilters) {
+        if (filters == _state.value.filters) return
+        searchJob?.cancel()
+        _state.update { it.copy(filters = filters, items = emptyList(), nextCursor = null) }
+        reload()
+    }
+
+    fun clearFilters() = applyFilters(StaffBookFilters())
+
+    /** The supplier picker's list, loaded once (again after a failure). */
+    fun loadSuppliers() {
+        val s = _state.value
+        if (!s.canFilterSupplier || (s.suppliers != null && !s.suppliersError)) return
+        _state.update { it.copy(suppliersError = false) }
+        viewModelScope.launch {
+            when (val res = catalogue.suppliers()) {
+                is ApiResult.Success -> _state.update { it.copy(suppliers = res.data.items) }
+                is ApiResult.Failure -> _state.update { it.copy(suppliers = it.suppliers ?: emptyList(), suppliersError = true) }
+            }
+        }
+    }
+
     fun reload(pull: Boolean = false) {
         val gen = ++generation
         // A reload supersedes any page in flight (its result is dropped by the generation
         // check), so the pagination flag must be cleared here or loadMore() stays blocked.
         _state.update { it.copy(loading = !pull && it.items.isEmpty(), refreshing = pull, error = null, loadingMore = false) }
         viewModelScope.launch {
-            val res = staff.books(_state.value.query, cursor = null)
+            val res = staff.books(_state.value.query, cursor = null, filters = _state.value.filters)
             if (gen != generation) return@launch
             when (res) {
                 is ApiResult.Success -> _state.update {
@@ -140,7 +187,7 @@ class StaffBooksViewModel @Inject constructor(private val staff: StaffRepository
         val gen = generation
         _state.update { it.copy(loadingMore = true) }
         viewModelScope.launch {
-            val res = staff.books(s.query, cursor = cursor)
+            val res = staff.books(s.query, cursor = cursor, filters = s.filters)
             if (gen != generation) return@launch
             _state.update {
                 when (res) {
@@ -178,6 +225,18 @@ class StaffBooksViewModel @Inject constructor(private val staff: StaffRepository
     }
 
     fun consumeSnackbar() = _state.update { it.copy(snackbar = null, snackbarRes = null) }
+
+    companion object {
+        /** Which filters this server and its modules allow (read once: the list reloads on entry). */
+        internal fun initialState(f: InstanceFeatures): StaffBooksUiState {
+            val filters = f.staff090.staffBookFilters
+            return StaffBooksUiState(
+                canFilterStatus = filters,
+                canFilterWanted = filters && f.desiderataAvailable,
+                canFilterSupplier = f.staff090.suppliers && f.staff090.staffSuppliers,
+            )
+        }
+    }
 }
 
 /** Staff list of every catalogue record (including hidden ones), with edit and delete. */
@@ -188,6 +247,7 @@ fun StaffBooksScreen(onNavigateUp: () -> Unit, onOpenBook: (Int) -> Unit, onNewB
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     var confirmDelete by remember { mutableStateOf<StaffBookRow?>(null) }
+    var showFilters by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     ForbiddenExit(state.forbidden, onNavigateUp)
 
@@ -215,13 +275,37 @@ fun StaffBooksScreen(onNavigateUp: () -> Unit, onOpenBook: (Int) -> Unit, onNewB
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            SearchField(
-                query = state.query,
-                onQueryChange = vm::onQueryChange,
-                onSearch = { vm.reload() },
-                placeholder = stringResource(R.string.staff_books_search),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchField(
+                    query = state.query,
+                    onQueryChange = vm::onQueryChange,
+                    onSearch = { vm.reload() },
+                    placeholder = stringResource(R.string.staff_books_search),
+                    modifier = Modifier.weight(1f),
+                )
+                val active = state.filters.active
+                BadgedBox(
+                    badge = {
+                        if (active > 0) {
+                            Badge(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ) { Text(active.toString()) }
+                        }
+                    },
+                ) {
+                    IconButton(onClick = { showFilters = true }, modifier = Modifier.testTag("staff-books-filter-button")) {
+                        Icon(
+                            Icons.Outlined.FilterList,
+                            contentDescription = stringResource(R.string.cd_filters),
+                            tint = if (active > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
                 when {
                     state.loading -> LoadingState()
@@ -229,6 +313,12 @@ fun StaffBooksScreen(onNavigateUp: () -> Unit, onOpenBook: (Int) -> Unit, onNewB
                         message = if (state.errorOffline) stringResource(R.string.offline_generic)
                         else state.error?.takeIf { it.isNotBlank() } ?: stringResource(R.string.staff_error_load),
                         onRetry = { vm.reload() },
+                    )
+                    state.items.isEmpty() && state.filters.active > 0 -> EmptyState(
+                        title = stringResource(R.string.staff_books_empty_filtered),
+                        icon = Icons.Outlined.FilterList,
+                        actionLabel = stringResource(R.string.filters_clear),
+                        onAction = vm::clearFilters,
                     )
                     state.items.isEmpty() -> EmptyState(
                         title = stringResource(R.string.staff_books_empty),
@@ -263,6 +353,15 @@ fun StaffBooksScreen(onNavigateUp: () -> Unit, onOpenBook: (Int) -> Unit, onNewB
         }
     }
 
+    if (showFilters) {
+        StaffBookFilterSheet(
+            state = state,
+            onApply = { vm.applyFilters(it); showFilters = false },
+            onRetrySuppliers = vm::loadSuppliers,
+            onDismiss = { showFilters = false },
+        )
+    }
+
     confirmDelete?.let { book ->
         ConfirmDialog(
             title = stringResource(R.string.staff_book_delete),
@@ -278,11 +377,14 @@ fun StaffBooksScreen(onNavigateUp: () -> Unit, onOpenBook: (Int) -> Unit, onNewB
 private fun StaffBookListRow(book: StaffBookRow, deleting: Boolean, onOpen: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val copies = stringResource(R.string.staff_copies_count, book.copiesAvailable, book.copiesTotal)
+    // The stored state the web list shows, when it says more than the copy count:
+    // "available" is implied by the copies, the other states are not.
+    val status = book.status?.takeIf { it != "disponibile" }?.let { staffBookStatusLabelRes(it) }?.let { stringResource(it) }
     MediaRow(
         title = book.title,
         coverUrl = book.coverUrl,
         line1 = book.author,
-        line2 = listOfNotNull(copies, book.isbn13?.takeIf { it.isNotBlank() }).joinToString(" · "),
+        line2 = listOfNotNull(copies, status, book.isbn13?.takeIf { it.isNotBlank() }).joinToString(" · "),
         // Keep the "wanted by the library" badge the public catalogue shows.
         status = if (book.isWanted) AvailabilityStatus.Digital else null,
         statusLabel = if (book.isWanted) stringResource(R.string.desiderata_wanted) else null,

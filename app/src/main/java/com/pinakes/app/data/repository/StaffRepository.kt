@@ -63,9 +63,16 @@ class StaffRepository(
         limit: Int = 30,
         authorId: Int? = null,
         publisher: String? = null,
+        filters: com.pinakes.app.data.model.StaffBookFilters = com.pinakes.app.data.model.StaffBookFilters(),
     ): ApiResult<StaffBooksPage> =
         when (val res = staffCall {
-            api.books(q = query?.takeIf { it.isNotBlank() }, cursor = cursor, limit = limit, authorId = authorId, publisher = publisher)
+            api.books(
+                q = query?.takeIf { it.isNotBlank() }, cursor = cursor, limit = limit, authorId = authorId, publisher = publisher,
+                available = if (filters.available) "1" else null,
+                supplierId = filters.supplierId,
+                status = filters.status,
+                wanted = filters.wanted,
+            )
         }) {
             is ApiResult.Success -> {
                 val meta = res.meta

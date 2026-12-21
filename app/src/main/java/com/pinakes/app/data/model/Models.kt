@@ -154,6 +154,9 @@ data class HealthFeatures(
     @SerialName("staff_attendance") val staffAttendance: Boolean = false,
     // Mobile API 1.11.0 (Pinakes 0.9.2): a check-in may name a member picked from the search.
     @SerialName("staff_attendance_member_pick") val staffAttendanceMemberPick: Boolean = false,
+    // Mobile API 1.13.0 (Pinakes 0.9.9): GET /staff/books reads `status` and `wanted` and
+    // sends `status` on every row, the web book list's filters. Older servers omit it.
+    @SerialName("staff_book_filters") val staffBookFilters: Boolean = false,
     @SerialName("staff_statistics") val staffStatistics: Boolean = false,
     @SerialName("staff_user_import") val staffUserImport: Boolean = false,
 )
@@ -172,6 +175,14 @@ data class LoginRequest(
 data class LoginResponse(
     val token: String,        // store securely — returned once
     val user: UserProfile,
+)
+
+@Serializable
+data class RegisterResult(
+    // Pinakes 0.9.7+: the same answer for a new and a registered address. Older servers
+    // send neither key, and the app keeps its "wait for the library's approval" wording.
+    @SerialName("email_verification") val emailVerification: Boolean? = null,
+    @SerialName("requires_approval") val requiresApproval: Boolean? = null,
 )
 
 @Serializable

@@ -2113,5 +2113,21 @@
   "staff090_patrons_balance_owed_staff": "Amount the patron owes the library.",
   "staff090_patrons_balance_credit_staff": "Credit in the patron's favour.",
   "staff090_patrons_debt_blocked_body_staff": "The patron's balance is above the library's limit of %1$s: new loans and renewals are blocked until it is settled.",
-  "staff090_patrons_debt_blocked_body_plain_staff": "New loans and renewals are blocked until the patron's balance is settled."
+  "staff090_patrons_debt_blocked_body_plain_staff": "New loans and renewals are blocked until the patron's balance is settled.",
+  "staff_books_filter_all": "All",
+  "staff_books_filter_wanted": "Wanted",
+  "staff_books_filter_wanted_only": "Wanted only",
+  "staff_books_filter_catalogue_only": "Catalogue only",
+  "staff_books_filter_status": "Status",
+  "staff_books_filter_supplier": "Supplier",
+  "staff_books_filter_supplier_all": "All suppliers",
+  "staff_books_filter_supplier_error": "Could not load the suppliers.",
+  "staff_books_empty_filtered": "No records match these filters",
+  "staff_book_status_disponibile": "Available",
+  "staff_book_status_prestato": "On loan",
+  "staff_book_status_prenotato": "Reserved",
+  "staff_book_status_non_disponibile": "Not available",
+  "staff_book_status_danneggiato": "Damaged",
+  "staff_book_status_perso": "Lost",
+  "register_sent_no_approval": "Registration submitted. Check your email to confirm the account."
 }

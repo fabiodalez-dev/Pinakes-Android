@@ -6,6 +6,7 @@ import com.pinakes.app.data.model.ForgotRequest
 import com.pinakes.app.data.model.HealthPayload
 import com.pinakes.app.data.model.LoginRequest
 import com.pinakes.app.data.model.RegisterRequest
+import com.pinakes.app.data.model.RegisterResult
 import com.pinakes.app.data.model.RegistrationFieldsPayload
 import com.pinakes.app.data.network.ApiResult
 import com.pinakes.app.data.network.NetworkModule
@@ -170,9 +171,9 @@ class AuthRepository(
         passwordConfirm: String,
         privacyAccepted: Boolean,
         customFields: Map<String, String>? = null,
-    ): ApiResult<Unit> {
+    ): ApiResult<RegisterResult> {
         val api = network.api()
-        return apiCall {
+        val res = apiCall {
             api.register(
                 RegisterRequest(
                     nome = nome.trim(),
@@ -186,6 +187,11 @@ class AuthRepository(
                     customFields = customFields?.takeIf { it.isNotEmpty() },
                 )
             )
+        }
+        // A 201 without a body is still a success: apiCall hands back Unit there.
+        return when (res) {
+            is ApiResult.Success -> ApiResult.Success((res.data as Any?) as? RegisterResult ?: RegisterResult(), res.meta)
+            is ApiResult.Failure -> res
         }
     }
 

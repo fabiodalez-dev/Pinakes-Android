@@ -25,6 +25,7 @@ import com.pinakes.app.data.model.ReviewRequest
 import com.pinakes.app.data.model.PushPrefs
 import com.pinakes.app.data.model.PushSubscribeRequest
 import com.pinakes.app.data.model.RegisterRequest
+import com.pinakes.app.data.model.RegisterResult
 import com.pinakes.app.data.model.RegistrationFieldsPayload
 import com.pinakes.app.data.model.ReservationItem
 import com.pinakes.app.data.model.ReservationRequest
@@ -65,7 +66,7 @@ interface PinakesApi {
 
     @POST("auth/register")
     @Headers(NO_AUTH)
-    suspend fun register(@Body body: RegisterRequest): Envelope<Unit>
+    suspend fun register(@Body body: RegisterRequest): Envelope<RegisterResult>
 
     /** Public discovery of the sign-up form: which built-ins are required + custom fields. */
     @GET("auth/registration-fields")

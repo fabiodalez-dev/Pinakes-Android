@@ -2113,5 +2113,21 @@
   "staff090_patrons_balance_owed_staff": "Montant que l'usager doit à la bibliothèque.",
   "staff090_patrons_balance_credit_staff": "Crédit en faveur de l'usager.",
   "staff090_patrons_debt_blocked_body_staff": "Le solde de l'usager dépasse le seuil de %1$s fixé par la bibliothèque : les nouveaux prêts et les renouvellements sont bloqués jusqu'à son règlement.",
-  "staff090_patrons_debt_blocked_body_plain_staff": "Les nouveaux prêts et les renouvellements sont bloqués jusqu'au règlement du solde de l'usager."
+  "staff090_patrons_debt_blocked_body_plain_staff": "Les nouveaux prêts et les renouvellements sont bloqués jusqu'au règlement du solde de l'usager.",
+  "staff_books_filter_all": "Tous",
+  "staff_books_filter_wanted": "Livres recherchés",
+  "staff_books_filter_wanted_only": "Livres recherchés uniquement",
+  "staff_books_filter_catalogue_only": "Catalogue uniquement",
+  "staff_books_filter_status": "Statut",
+  "staff_books_filter_supplier": "Fournisseur",
+  "staff_books_filter_supplier_all": "Tous les fournisseurs",
+  "staff_books_filter_supplier_error": "Impossible de charger les fournisseurs.",
+  "staff_books_empty_filtered": "Aucun enregistrement ne correspond à ces filtres",
+  "staff_book_status_disponibile": "Disponible",
+  "staff_book_status_prestato": "Emprunté",
+  "staff_book_status_prenotato": "Réservé",
+  "staff_book_status_non_disponibile": "Non disponible",
+  "staff_book_status_danneggiato": "Endommagé",
+  "staff_book_status_perso": "Perdu",
+  "register_sent_no_approval": "Inscription envoyée. Vérifiez votre e-mail pour confirmer le compte."
 }

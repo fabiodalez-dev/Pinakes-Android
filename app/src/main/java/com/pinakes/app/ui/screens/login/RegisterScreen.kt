@@ -62,6 +62,8 @@ data class RegisterUiState(
     val privacyAccepted: Boolean = false,
     val loading: Boolean = false,
     val sent: Boolean = false,
+    /** From the server's answer (Pinakes 0.9.7+); null keeps the approval wording. */
+    val sentRequiresApproval: Boolean? = null,
     val error: String? = null,
     val errorRes: Int? = null,
     // Discovery schema (GET /auth/registration-fields). Empty until fetched.
@@ -203,7 +205,9 @@ class RegisterViewModel @Inject constructor(private val auth: AuthRepository) : 
                 privacyAccepted = s.privacyAccepted,
                 customFields = customPayload,
             )) {
-                is ApiResult.Success -> _state.update { it.copy(loading = false, sent = true) }
+                is ApiResult.Success -> _state.update {
+                    it.copy(loading = false, sent = true, sentRequiresApproval = res.data.requiresApproval)
+                }
                 is ApiResult.Failure -> _state.update {
                     it.copy(
                         loading = false,
@@ -260,7 +264,9 @@ fun RegisterScreen(onBackToLogin: () -> Unit) {
         if (state.sent) {
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer, modifier = form) {
                 Text(
-                    text = stringResource(R.string.register_sent),
+                    text = stringResource(
+                        if (state.sentRequiresApproval == false) R.string.register_sent_no_approval else R.string.register_sent,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(Spacing.md),

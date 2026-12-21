@@ -289,7 +289,31 @@ data class StaffBookRow(
     @SerialName("copies_available") val copiesAvailable: Int = 0,
     @SerialName("is_wanted") val isWanted: Boolean = false,
     @SerialName("updated_at") val updatedAt: String? = null,
+    /** Stored book state (Mobile API 1.13.0); null from older servers. */
+    val status: String? = null,
 )
+
+/**
+ * Filters of the staff book list, as the web book list has them. [available] works on
+ * every server, [supplierId] needs the suppliers module, [status] and [wanted] need
+ * `staff_book_filters` (Mobile API 1.13.0). Null means no filter.
+ */
+data class StaffBookFilters(
+    val status: String? = null,
+    val wanted: String? = null,
+    val available: Boolean = false,
+    val supplierId: Int? = null,
+    val supplierName: String? = null,
+) {
+    val active: Int get() = listOfNotNull(status, wanted, supplierId).size + (if (available) 1 else 0)
+
+    companion object {
+        /** The stored states the web list's status filter offers, in its order. */
+        val STATUSES = listOf("disponibile", "prestato", "prenotato", "non_disponibile", "danneggiato", "perso")
+        const val WANTED = "wanted"
+        const val CATALOGUE = "catalogue"
+    }
+}
 
 // ---------- Copies / cover / delete ----------
 

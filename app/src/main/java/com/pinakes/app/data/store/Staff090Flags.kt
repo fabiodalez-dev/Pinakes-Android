@@ -40,6 +40,8 @@ data class Staff090Flags(
     val staffAttendanceMemberPick: Boolean = false,
     val staffStatistics: Boolean = false,
     val staffUserImport: Boolean = false,
+    /** Mobile API 1.13.0: the staff book list's status and wanted filters. */
+    val staffBookFilters: Boolean = false,
 ) {
     companion object {
         val None = Staff090Flags()
@@ -76,6 +78,7 @@ data class Staff090Flags(
                 staffAttendanceMemberPick = f.staffAttendanceMemberPick && f.staffAttendance && circulation,
                 staffStatistics = f.staffStatistics,
                 staffUserImport = f.staffUserImport,
+                staffBookFilters = f.staffBookFilters,
             )
         }
     }

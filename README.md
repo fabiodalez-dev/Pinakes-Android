@@ -15,25 +15,25 @@ server advertises their APIs. The five bottom navigation destinations are retain
 
 ## ⬇ Download
 
-**[Get the latest debug APK](https://github.com/fabiodalez-dev/Pinakes-Android/releases/latest)** from the Releases page (`pinakes-android-v<version>-debug.apk`), then install it on your phone (enable *install from unknown sources*) or `adb install -r <file>.apk`. Point it at your Pinakes instance URL on first launch.
+**[Get the latest debug APK](https://github.com/fabiodalez-dev/Pinakes-Android/releases/latest)** from the Releases page (`pinakes-v<version>-debug.apk`), then install it on your phone (enable *install from unknown sources*) or `adb install -r <file>.apk`. Point it at your Pinakes instance URL on first launch.
 
 > These are **debug-signed** builds for direct sideloading, not Play Store releases. Each release bumps `versionCode`, so a newer APK installs over the previous one in place.
 
-## What's New in v1.14.0
+## What's New in v1.16.0
 
-Pinakes Android 1.14.0 follows Pinakes 0.9.4 (Mobile API 1.12.0). A loan ready for pickup shows the last day to collect it, the same day the loan desk shows, moved past the branch closures by the server. The offline cache keeps the server calendar of every loan, so a loan opened without a connection shows the same dates and state as online. On older servers the row keeps showing the return day, as in 1.13.0.
+Pinakes Android 1.16.0 follows Pinakes 0.9.9 (Mobile API 1.13.0). The staff book list gets the filters of the website's book list: available now, wanted titles or held books only (with Desiderata on), the stored status (available, on loan, reserved, not available, damaged, lost) and the supplier (with the suppliers module on). Each row also shows the status when the copy count does not say it. After a registration the message says whether the library still has to approve the account, as the server answers since Pinakes 0.9.7. On older servers the list offers only "available now" and the supplier, and the registration message is unchanged.
 
 ## What's New
 
 The complete history is on the [Releases page](https://github.com/fabiodalez-dev/Pinakes-Android/releases).
 
-### v1.13.0
+### v1.15.1
 
-Follows Pinakes 0.9.2 (Mobile API 1.11.0). In the staff area the visitor log checks in a member without the card: *Find member* opens the same member search as the loan desk. The button appears only when the server announces `staff_attendance_member_pick` in `/health`.
+Works with every Pinakes version. A title the library archived while you still hold its copy or have a request on it says "This book is no longer in the catalogue." instead of a load error with a Retry that could only fail.
 
-### v1.12.0
+### v1.15.0
 
-Follows Pinakes 0.9.0 and 0.9.1 (Mobile API 1.10.0). Reader and staff loans show the usable return day the server computes from the branch closures calendar, and lateness follows the server in the library timezone, so a loan due on a closed day is no longer shown as late. Library settings → Loans gains the closures calendar section with the same-day handover switch.
+Follows Pinakes 0.9.6. Extending an overdue loan with a late fine accruing asks for the reason of the waiver, shows the amount accrued and keeps Save off until the reason is filled, as the server requires.
 
 ## What it is
 

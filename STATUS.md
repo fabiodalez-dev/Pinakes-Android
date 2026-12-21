@@ -1,5 +1,27 @@
 # Pinakes Android — Build Status
 
+## 1.16.0 (versionCode 31): the staff book list filters like the website
+
+Pairs with Pinakes 0.9.9 (Mobile API 1.13.0). Works with older servers: without `staff_book_filters` in `/health` the status and wanted filters are not offered, rows carry no status, and the list behaves as in 1.15.1.
+
+- **Filters on the staff book list** (Pinakes 0.9.8 web list, #558): a filter button next to the search opens a sheet with *Available now* (`available=1`, every server), *Wanted* (all, catalogue only, wanted only: `wanted=catalogue|wanted`, offered with the Desiderata plugin on), *Status* (the six stored states the web list filters on: `status=`) and *Supplier* (`supplier_id`, with the suppliers module and its staff area on; the list loads when the sheet opens and a failure keeps a Retry). Edits stay in the sheet until *Apply*; the button shows how many filters are on, and an empty result offers to clear them. A server without the column answers "wanted only" with no title, as the web does.
+- **The row shows the stored status** when it says more than the copy count (reserved, on loan, not available, damaged, lost), from the `status` the server now sends on every staff row.
+- **Registration message**: since Pinakes 0.9.7 the server answers every registration the same way and says in `requires_approval` whether the library approves new accounts. The confirmation now says only "check your email" when no approval is needed. Older servers do not send the key and the message keeps asking to wait for the approval.
+- `_contract/openapi.json` is regenerated from the Mobile API 1.13.0 source; it no longer lists the `409 email_exists` registration answer, which the server dropped in 0.9.7.
+- No change to the local cache database (Room version 4).
+
+## 1.15.1 (versionCode 30): a book no longer in the catalogue
+
+Works with every Pinakes version; no server update needed.
+
+- A title the library archived stays in Library while the reader still holds its copy or has a request on it, but its book page no longer exists. The page now says "This book is no longer in the catalogue." with no Retry; any other loading failure keeps the server message and Retry. The loan or request is unchanged and can still be cancelled.
+
+## 1.15.0 (versionCode 29): the reason for extending an overdue loan
+
+Pairs with Pinakes 0.9.6. Older servers never ask for the reason and ignore it.
+
+- When the new due date moves an overdue loan forward while a late fine is accruing, the staff edit sheet shows the amount accrued and asks for the reason of the waiver; Save stays off until it is filled. If the server asks for the reason in a case the app did not foresee, the field opens on its answer. A change that drops the fine reloads the loan detail. The maximum penalty accepted is 999,999.99, the server cap since 0.9.6.
+
 ## 1.14.0 (versionCode 28): a ready loan shows the last pickup day
 
 Pairs with Pinakes 0.9.4 (Mobile API 1.12.0). Works with older servers: without `pickup_deadline` the row shows the return day, as in 1.13.0.

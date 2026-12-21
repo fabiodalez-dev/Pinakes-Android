@@ -56,6 +56,13 @@ interface StaffApi {
         @Query("sort") sort: String? = null,
         @Query("author_id") authorId: Int? = null,
         @Query("publisher") publisher: String? = null,
+        // Every server: 1 = at least one copy available now.
+        @Query("available") available: String? = null,
+        // Mobile API 1.10.0, ignored while the suppliers module is off.
+        @Query("supplier_id") supplierId: Int? = null,
+        // Mobile API 1.13.0 (`staff_book_filters`): the stored status and wanted|catalogue.
+        @Query("status") status: String? = null,
+        @Query("wanted") wanted: String? = null,
     ): Envelope<List<StaffBookRow>>
 
     @GET("staff/books/{id}")
