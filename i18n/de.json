@@ -2113,5 +2113,21 @@
   "staff090_patrons_balance_owed_staff": "Betrag, den die Person der Bibliothek schuldet.",
   "staff090_patrons_balance_credit_staff": "Guthaben zugunsten der Person.",
   "staff090_patrons_debt_blocked_body_staff": "Der Saldo der Person liegt über der Grenze der Bibliothek von %1$s: Neue Ausleihen und Verlängerungen sind gesperrt, bis er ausgeglichen ist.",
-  "staff090_patrons_debt_blocked_body_plain_staff": "Neue Ausleihen und Verlängerungen sind gesperrt, bis der Saldo der Person ausgeglichen ist."
+  "staff090_patrons_debt_blocked_body_plain_staff": "Neue Ausleihen und Verlängerungen sind gesperrt, bis der Saldo der Person ausgeglichen ist.",
+  "staff_books_filter_all": "Alle",
+  "staff_books_filter_wanted": "Wunschbücher",
+  "staff_books_filter_wanted_only": "Nur Wunschbücher",
+  "staff_books_filter_catalogue_only": "Nur Katalog",
+  "staff_books_filter_status": "Status",
+  "staff_books_filter_supplier": "Lieferant",
+  "staff_books_filter_supplier_all": "Alle Lieferanten",
+  "staff_books_filter_supplier_error": "Die Lieferanten konnten nicht geladen werden.",
+  "staff_books_empty_filtered": "Keine Datensätze für diese Filter",
+  "staff_book_status_disponibile": "Verfügbar",
+  "staff_book_status_prestato": "Ausgeliehen",
+  "staff_book_status_prenotato": "Reserviert",
+  "staff_book_status_non_disponibile": "Nicht verfügbar",
+  "staff_book_status_danneggiato": "Beschädigt",
+  "staff_book_status_perso": "Verloren",
+  "register_sent_no_approval": "Registrierung gesendet. Prüfe deine E-Mail, um das Konto zu bestätigen."
 }
