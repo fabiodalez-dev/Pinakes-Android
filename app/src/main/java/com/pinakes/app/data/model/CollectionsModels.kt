@@ -63,10 +63,12 @@ data class ArchiveRecord(
     val documents: List<CollectionDocument> = emptyList(),
     val exports: Map<String, String> = emptyMap(),
 ) {
-    val datesLabel: String? get() = dateStart?.let { start ->
-        dateEnd?.takeUnless { it == start }?.let { "$start–$it" } ?: start.toString()
-    }
+    val datesLabel: String? get() = archiveDates(dateStart, dateEnd)
 }
+
+/** The years of a unit: "1900–1950", "1900", or "?–1950" when only the end is known. */
+fun archiveDates(start: Int?, end: Int?): String? =
+    if (end == null || end == start) start?.toString() else "${start ?: "?"}–$end"
 
 @Serializable
 data class ArchiveAuthority(val id: Int = 0, val name: String = "", val type: String = "", val dates: String? = null, val role: String = "")

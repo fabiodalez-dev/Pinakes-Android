@@ -152,5 +152,8 @@ class CollectionsFlowTest {
         val archive = json.decodeFromString<ArchiveRecord>("""{"id":2,"fields":{},"ancestors":[],"documents":[{"url":"https://library.example/image.jpg","mime":"image/jpeg"},{"url":"https://library.example/audio.wav","mime":"audio/wav"}]}""")
         assertEquals(2, archive.documents.size)
         assertEquals("-50–20", ArchiveRecord(dateStart = -50, dateEnd = 20).datesLabel)
+        assertEquals("?–1950", ArchiveRecord(dateEnd = 1950).datesLabel)
+        assertEquals("1900", ArchiveRecord(dateStart = 1900, dateEnd = 1900).datesLabel)
+        assertEquals(null, ArchiveRecord().datesLabel)
     }
 }
