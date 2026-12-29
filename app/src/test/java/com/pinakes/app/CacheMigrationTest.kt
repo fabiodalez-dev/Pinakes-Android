@@ -53,7 +53,7 @@ class CacheMigrationTest {
     @Test fun v3RowsSurviveAndTheNewCalendarFieldsStartEmpty() = runBlocking {
         createV3()
         val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
-            .addMigrations(AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
+            .addMigrations(*AppDatabase.MIGRATIONS)
             .allowMainThreadQueries()
             .build()
         try {
@@ -71,6 +71,61 @@ class CacheMigrationTest {
             assertEquals(5, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
+        }
+    }
+
+    @Test fun v1AndV2PreserveBooksAndBuildOfflineKeys() = runBlocking {
+        for (version in 1..2) {
+            file.delete()
+            SQLiteDatabase.openOrCreateDatabase(file, null).use { raw ->
+                if (version == 1) {
+                    raw.execSQL("CREATE TABLE cached_books (id INTEGER NOT NULL PRIMARY KEY, position INTEGER NOT NULL, title TEXT NOT NULL, subtitle TEXT, author TEXT, publisher TEXT, genre TEXT, year INTEGER, language TEXT, mediaType TEXT, isbn13 TEXT, coverUrl TEXT, copiesTotal INTEGER NOT NULL, copiesAvailable INTEGER NOT NULL, loanableNow INTEGER NOT NULL)")
+                    raw.execSQL("INSERT INTO cached_books (id,position,title,copiesTotal,copiesAvailable,loanableNow) VALUES (9,0,'Città',1,1,1)")
+                } else {
+                    V3_SCHEMA.forEach { raw.execSQL(it.replace(", `searchKey` TEXT NOT NULL", "")) }
+                    raw.execSQL("INSERT INTO cached_books (id,title,copiesTotal,copiesAvailable,loanableNow,isWanted,updatedAt) VALUES (9,'Città',1,1,1,0,'')")
+                    raw.execSQL("INSERT INTO cached_wishlist (bookId,position,title,copiesAvailable,loanableNow) VALUES (9,0,'Città',1,1)")
+                }
+                raw.version = version
+            }
+            val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+                .addMigrations(*AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+            try {
+                assertEquals("citta", db.catalogDao().byId(9)?.searchKey)
+                if (version == 2) db.openHelper.readableDatabase.query("SELECT title FROM cached_wishlist").use {
+                    it.moveToFirst()
+                    assertEquals("Città", it.getString(0))
+                }
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    @Test fun bothV4LayoutsKeepPickupAndCalendarData() = runBlocking {
+        for (full in listOf(false, true)) {
+            file.delete()
+            createV3()
+            SQLiteDatabase.openOrCreateDatabase(file, null).use { raw ->
+                raw.execSQL("ALTER TABLE cached_loans ADD COLUMN pickupDeadline TEXT")
+                raw.execSQL("UPDATE cached_loans SET pickupDeadline='2030-12-29'")
+                if (full) {
+                    raw.execSQL("ALTER TABLE cached_loans ADD COLUMN effectiveDueAt TEXT")
+                    raw.execSQL("ALTER TABLE cached_loans ADD COLUMN isOverdue INTEGER")
+                    raw.execSQL("UPDATE cached_loans SET effectiveDueAt='2031-01-02', isOverdue=0")
+                }
+                raw.version = 4
+            }
+            val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
+                .addMigrations(*AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+            try {
+                val loan = db.libraryDao().loans(CachedLoan.LOAN_BUCKETS).single()
+                assertEquals("2030-12-29", loan.pickupDeadline)
+                assertEquals(if (full) "2031-01-02" else null, loan.effectiveDueAt)
+                assertEquals(if (full) false else null, loan.isOverdue)
+            } finally {
+                db.close()
+            }
         }
     }
 
