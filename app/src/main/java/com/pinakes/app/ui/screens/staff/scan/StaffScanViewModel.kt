@@ -33,6 +33,7 @@ sealed interface ScanPhase {
     data object Scanning : ScanPhase
     data class Looking(val code: String) : ScanPhase
     data class Preview(val identifier: Identifier, val preview: IsbnPreview) : ScanPhase
+    data class Volumes(val identifier: Identifier, val books: com.pinakes.app.data.model.VolumeSet) : ScanPhase
     data class Duplicate(val identifier: Identifier, val existing: ExistingBook) : ScanPhase
     data class NotFound(val identifier: Identifier) : ScanPhase
     /** The server could not be reached: scanning needs a connection. */
@@ -60,7 +61,7 @@ data class StaffScanUiState(
     val forbidden: Boolean = false,
 ) {
     val sessionCount: Int get() = added.size
-    val sheetOpen: Boolean get() = phase is ScanPhase.Preview || phase is ScanPhase.Duplicate || phase is ScanPhase.NotFound
+    val sheetOpen: Boolean get() = phase is ScanPhase.Volumes || phase is ScanPhase.Preview || phase is ScanPhase.Duplicate || phase is ScanPhase.NotFound
 }
 
 /**
@@ -134,6 +135,7 @@ class StaffScanViewModel @Inject constructor(
                     val existing = data.existing
                     val preview = data.preview
                     when {
+                        data.volumeSet != null -> _state.update { it.copy(phase = ScanPhase.Volumes(identifier, data.volumeSet)) }
                         existing != null && existing.id > 0 -> _state.update { it.copy(phase = ScanPhase.Duplicate(identifier, existing)) }
                         preview != null && preview.title.isNotBlank() -> {
                             _state.update { it.copy(phase = ScanPhase.Preview(identifier, preview)) }
@@ -205,7 +207,8 @@ class StaffScanViewModel @Inject constructor(
                     res.isForbidden() -> _state.update { it.copy(saving = false, forbidden = true) }
                     // Someone added it meanwhile (race with the lookup): offer the duplicate actions.
                     res.isDuplicate() -> _state.update {
-                        it.copy(saving = false, phase = ScanPhase.Duplicate(phase.identifier, staff.existingBook(res) ?: ExistingBook(title = form.title)))
+                        it.copy(saving = false, phase = if (res.meta?.bySet == true) ScanPhase.NotFound(phase.identifier)
+                            else ScanPhase.Duplicate(phase.identifier, staff.existingBook(res) ?: ExistingBook(title = form.title)))
                     }
                     else -> _state.update {
                         it.copy(saving = false, message = res.serverMessage(), messageRes = R.string.staff_error_save)

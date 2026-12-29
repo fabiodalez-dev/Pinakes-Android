@@ -28,6 +28,9 @@ data class Meta(
     // Error context: 409 `duplicate` carries the existing record, 409 `conflict` a reason
     // (e.g. `active_circulation`). Kept as raw JSON so each caller decodes its own shape.
     val existing: kotlinx.serialization.json.JsonElement? = null,
+    @SerialName("set_offer") val setOffer: SetOffer? = null,
+    @SerialName("set_volume") val setVolume: SetVolume? = null,
+    @SerialName("by_set") val bySet: Boolean = false,
     val reason: String? = null,
     // Mobile API 1.7.0 error/result context: the offending field of a 422, the next expected
     // chunk start of a 409 `out_of_order`, a rename that merged into an existing series, a
@@ -338,6 +341,7 @@ data class BookSummary(
     val language: String? = null,
     @SerialName("media_type") val mediaType: String? = null,
     val isbn13: String? = null,
+    @SerialName("isbn_set") val isbnSet: String? = null,
     @SerialName("cover_url") val coverUrl: String? = null, // absolute
     @SerialName("copies_total") val copiesTotal: Int = 0,
     @SerialName("copies_available") val copiesAvailable: Int = 0,
@@ -362,6 +366,7 @@ data class BookDetail(
     val pages: Int? = null,
     val description: String? = null,
     val isbn13: String? = null,
+    @SerialName("isbn_set") val isbnSet: String? = null,
     val isbn10: String? = null,
     val ean: String? = null,
     @SerialName("media_type") val mediaType: String? = null,

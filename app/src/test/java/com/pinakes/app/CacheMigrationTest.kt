@@ -44,6 +44,8 @@ class CacheMigrationTest {
         V3_SCHEMA.forEach(raw::execSQL)
         raw.execSQL("INSERT INTO cached_loans (bucket,id,position,bookId,title,status,dueAt,dueAttention,cancellable) VALUES ('active',7,0,70,'Kept','da_ritirare','2030-12-30',0,1)")
         raw.execSQL("INSERT INTO sync_meta (`key`,`value`) VALUES ('watermark','w3')")
+        raw.execSQL("INSERT INTO sync_meta (`key`,`value`) VALUES ('catalog_server_time','old'), ('catalog_last_full_at','100')")
+        raw.execSQL("INSERT INTO cached_books (id,title,copiesTotal,copiesAvailable,loanableNow,isWanted,updatedAt,searchKey) VALUES (9,'Saved',1,1,1,0,'','saved')")
         raw.version = 3
         raw.close()
     }
@@ -51,7 +53,7 @@ class CacheMigrationTest {
     @Test fun v3RowsSurviveAndTheNewCalendarFieldsStartEmpty() = runBlocking {
         createV3()
         val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
-            .addMigrations(AppDatabase.MIGRATION_3_4)
+            .addMigrations(AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
         try {
@@ -62,7 +64,11 @@ class CacheMigrationTest {
             assertNull(loan.isOverdue)
             assertNull(loan.pickupDeadline)
             assertEquals("w3", db.syncMetaDao().get("watermark"))
-            assertEquals(4, db.openHelper.readableDatabase.version)
+            assertNull(db.syncMetaDao().get("catalog_server_time"))
+            assertNull(db.syncMetaDao().get("catalog_last_full_at"))
+            assertEquals("Saved", db.catalogDao().byId(9)?.title)
+            assertNull(db.catalogDao().byId(9)?.isbnSet)
+            assertEquals(5, db.openHelper.readableDatabase.version)
         } finally {
             db.close()
         }

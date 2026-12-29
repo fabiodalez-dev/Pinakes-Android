@@ -74,6 +74,7 @@ data class CoversUiState(
     val loop: CoverLoop? = null,
     val looping: Boolean = false,
     val syncing: Boolean = false,
+    val nextAfter: Int? = null,
     val enriching: Boolean = false,
     val message: StaffMessage? = null,
     val forbidden: Boolean = false,
@@ -170,10 +171,10 @@ class StaffCoversViewModel @Inject constructor(private val content: StaffContent
         if (_state.value.syncing) return
         _state.update { it.copy(syncing = true) }
         viewModelScope.launch {
-            val res = content.syncCovers()
+            val res = content.syncCovers(_state.value.nextAfter)
             _state.update {
                 when (res) {
-                    is ApiResult.Success -> it.copy(syncing = false, message = StaffMessage(R.string.staff_covers_sync_done, args = listOf(res.data.synced, res.data.total)))
+                    is ApiResult.Success -> it.copy(syncing = false, nextAfter = res.data.nextAfter, message = StaffMessage(if (res.data.nextAfter == null) R.string.staff_covers_sync_done else R.string.covers_more, args = listOf(res.data.synced, res.data.total)))
                     is ApiResult.Failure -> it.copy(syncing = false, forbidden = res.isForbidden(), message = res.toStaffMessage(R.string.staff_error_save))
                 }
             }
@@ -245,7 +246,7 @@ fun StaffCoversScreen(onNavigateUp: () -> Unit) {
                     PrimaryButton(stringResource(R.string.staff_covers_fetch_missing), onClick = vm::startLoop, enabled = state.missing != 0,
                         modifier = Modifier.fillMaxWidth().testTag("covers-loop"))
                 }
-                SecondaryButton(stringResource(R.string.staff_covers_server_sync), onClick = { confirm = "sync" }, enabled = !state.syncing && !state.looping,
+                SecondaryButton(stringResource(if (state.nextAfter == null) R.string.staff_covers_server_sync else R.string.continue_sync), onClick = { confirm = "sync" }, enabled = !state.syncing && !state.looping,
                     modifier = Modifier.fillMaxWidth())
                 if (state.syncing) Text(stringResource(R.string.staff_long_job_running), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 

@@ -384,7 +384,7 @@ private fun StaffBookListRow(book: StaffBookRow, deleting: Boolean, onOpen: () -
         title = book.title,
         coverUrl = book.coverUrl,
         line1 = book.author,
-        line2 = listOfNotNull(copies, status, book.isbn13?.takeIf { it.isNotBlank() }).joinToString(" · "),
+        line2 = listOfNotNull(copies, status, book.isbn13?.takeIf { it.isNotBlank() }, book.isbnSet?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.isbn_set) + " " + it }).joinToString(" · "),
         // Keep the "wanted by the library" badge the public catalogue shows.
         status = if (book.isWanted) AvailabilityStatus.Digital else null,
         statusLabel = if (book.isWanted) stringResource(R.string.desiderata_wanted) else null,

@@ -647,6 +647,7 @@ internal fun DetailContent(
             book.year?.let { stringResource(R.string.book_meta_year) to it.toString() },
             book.pages?.let { stringResource(R.string.book_meta_pages) to it.toString() },
             book.format?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.book_meta_format) to it },
+            book.isbnSet?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.isbn_set) to it },
             book.isbn13?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.book_meta_isbn13) to it },
         ))
         Spacer(Modifier.height(48.dp))
@@ -726,6 +727,7 @@ internal fun DetailContent(
                 book.pages?.let { MetadataRow(stringResource(R.string.book_meta_pages), it.toString()) }
                 book.format?.takeIf { it.isNotBlank() }?.let { MetadataRow(stringResource(R.string.book_meta_format), it) }
                 book.series?.takeIf { it.isNotBlank() }?.let { MetadataRow(stringResource(R.string.book_meta_series), it) }
+                book.isbnSet?.takeIf { it.isNotBlank() }?.let { MetadataRow(stringResource(R.string.isbn_set), it) }
                 book.isbn13?.takeIf { it.isNotBlank() }?.let { MetadataRow(stringResource(R.string.book_meta_isbn13), it) }
                 book.isbn10?.takeIf { it.isNotBlank() }?.let { MetadataRow(stringResource(R.string.book_meta_isbn10), it) }
                 book.ean?.takeIf { it.isNotBlank() }?.let { MetadataRow(stringResource(R.string.book_meta_ean), it) }

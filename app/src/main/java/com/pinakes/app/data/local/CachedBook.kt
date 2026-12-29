@@ -36,6 +36,7 @@ data class CachedBook(
     val language: String? = null,
     val mediaType: String? = null,
     val isbn13: String? = null,
+    val isbnSet: String? = null,
     val isbn10: String? = null,
     val ean: String? = null,
     val pages: Int? = null,
@@ -48,7 +49,7 @@ data class CachedBook(
     val isWanted: Boolean = false,
     val updatedAt: String = "",
     /** Folded text the offline search matches against (see [SearchText]); derived, never sent. */
-    val searchKey: String = SearchText.key(title, subtitle, author, publisher, isbn13, isbn10, ean),
+    val searchKey: String = SearchText.key(title, subtitle, author, publisher, isbn13, isbn10, ean, isbnSet),
 )
 
 fun CachedBook.toSummary(): BookSummary = BookSummary(
@@ -62,6 +63,7 @@ fun CachedBook.toSummary(): BookSummary = BookSummary(
     language = language,
     mediaType = mediaType,
     isbn13 = isbn13,
+    isbnSet = isbnSet,
     coverUrl = coverUrl,
     copiesTotal = copiesTotal,
     copiesAvailable = copiesAvailable,
@@ -80,6 +82,7 @@ fun BookSummary.toCached(): CachedBook = CachedBook(
     language = language,
     mediaType = mediaType,
     isbn13 = isbn13,
+    isbnSet = isbnSet,
     coverUrl = coverUrl,
     copiesTotal = copiesTotal,
     copiesAvailable = copiesAvailable,
@@ -97,6 +100,7 @@ fun SyncBook.toCached(): CachedBook = CachedBook(
     language = language,
     mediaType = mediaType,
     isbn13 = isbn13,
+    isbnSet = isbnSet,
     isbn10 = isbn10,
     ean = ean,
     pages = pages,
@@ -124,6 +128,7 @@ fun CachedBook.toOfflineDetail(): BookDetail = BookDetail(
     pages = pages,
     description = description,
     isbn13 = isbn13,
+    isbnSet = isbnSet,
     isbn10 = isbn10,
     ean = ean,
     mediaType = mediaType,

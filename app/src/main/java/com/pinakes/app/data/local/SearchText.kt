@@ -1,5 +1,6 @@
 package com.pinakes.app.data.local
 
+import com.pinakes.app.data.staff.IsbnCodec
 import java.text.Normalizer
 import java.util.Locale
 
@@ -30,9 +31,12 @@ object SearchText {
         isbn13: String?,
         isbn10: String?,
         ean: String?,
+        isbnSet: String? = null,
     ): String = listOf(
         fold(title), fold(subtitle), fold(author), fold(publisher),
-        identifier(isbn13), identifier(isbn10), identifier(ean),
+        identifier(isbn13), identifier(isbn10), identifier(ean), identifier(isbnSet),
+        identifier((IsbnCodec.fromManual(isbnSet) as? com.pinakes.app.data.staff.Identifier.Isbn13)?.isbn10),
+        identifier(isbnSet?.takeIf { it.length == 13 && it.startsWith("0") }?.drop(1)),
     ).filter { it.isNotEmpty() }.joinToString("\u001F")
 
     /**

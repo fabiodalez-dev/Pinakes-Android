@@ -81,6 +81,7 @@ data class StaffBookEditUiState(
     val errorRes: Int? = null,
     /** 409 duplicate: the record that already carries this identifier. */
     val duplicate: ExistingBook? = null,
+    val setOffer: com.pinakes.app.data.model.SetOffer? = null,
     /** Identifier lookup for a prefilled new record found nothing online. */
     val lookupNoteRes: Int? = null,
     val addCopies: Int = 1,
@@ -180,8 +181,9 @@ class StaffBookEditViewModel @Inject constructor(
         when (val res = staff.isbnLookup(identifier.lookupCode)) {
             is ApiResult.Success -> _state.update {
                 it.copy(
-                    form = StaffBookForm.fromPreview(res.data.preview, identifier),
-                    duplicate = res.data.existing,
+                    form = if (res.data.volumeSet != null) StaffBookForm(isbnSet = res.data.volumeSet.code)
+                        else StaffBookForm.fromPreview(res.data.preview, identifier),
+                    duplicate = res.data.existing.takeIf { res.data.volumeSet == null },
                     lookupNoteRes = if (res.data.preview == null) R.string.staff_scan_not_found_manual else null,
                     loading = false,
                 )
@@ -387,7 +389,9 @@ class StaffBookEditViewModel @Inject constructor(
                 res.isForbidden() -> it.copy(saving = false, forbidden = true)
                 res.isDuplicate() -> it.copy(
                     saving = false,
-                    duplicate = staff.existingBook(res) ?: ExistingBook(title = it.form.title),
+                    setOffer = res.meta?.setOffer,
+                    duplicate = if (res.meta?.bySet == true) ExistingBook(title = res.meta.setVolume?.title.orEmpty())
+                        else staff.existingBook(res) ?: ExistingBook(title = it.form.title),
                 )
                 res.code == ErrorCodes.LOCK_ERROR -> it.copy(saving = false, errorRes = R.string.staff_error_busy)
                 res.code == ErrorCodes.NETWORK -> it.copy(saving = false, errorRes = R.string.staff_error_offline)
@@ -396,7 +400,7 @@ class StaffBookEditViewModel @Inject constructor(
         }
     }
 
-    fun dismissDuplicate() = _state.update { it.copy(duplicate = null) }
+    fun dismissDuplicate() = _state.update { it.copy(duplicate = null, setOffer = null) }
 
     fun openExisting() {
         val id = _state.value.duplicate?.id ?: return

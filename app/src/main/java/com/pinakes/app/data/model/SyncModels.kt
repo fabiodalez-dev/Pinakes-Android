@@ -18,6 +18,7 @@ data class SyncBook(
     val language: String? = null,
     @SerialName("media_type") val mediaType: String? = null,
     val isbn13: String? = null,
+    @SerialName("isbn_set") val isbnSet: String? = null,
     val isbn10: String? = null,
     val ean: String? = null,
     val pages: Int? = null,

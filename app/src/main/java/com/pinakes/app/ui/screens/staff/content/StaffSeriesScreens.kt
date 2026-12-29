@@ -514,7 +514,8 @@ class StaffSeriesDetailViewModel @Inject constructor(
             _state.update {
                 when (res) {
                     is ApiResult.Success -> it.copy(busy = false, dialog = null, openBook = res.data.bookId.takeIf { id -> id > 0 },
-                        message = StaffMessage(R.string.staff_series_parent_work_created))
+                        message = if (res.data.renumbered.isEmpty()) StaffMessage(R.string.staff_series_parent_work_created)
+                            else StaffMessage(R.string.volumes_renumbered, args = listOf(res.data.renumbered.size)))
                     is ApiResult.Failure -> it.copy(busy = false, forbidden = res.isForbidden(), formError = res.toStaffMessage(R.string.staff_error_save))
                 }
             }
