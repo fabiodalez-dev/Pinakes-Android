@@ -30,6 +30,7 @@ data class LookupOption(val value: String, val label: String)
  */
 @Serializable
 data class StaffLookups(
+    @SerialName("supports_isbn_set") val supportsIsbnSet: Boolean = false,
     val languages: List<JsonElement> = emptyList(),
     @SerialName("media_types") val mediaTypes: List<JsonElement> = emptyList(),
     val formats: List<JsonElement> = emptyList(),

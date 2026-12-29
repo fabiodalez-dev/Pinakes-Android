@@ -218,7 +218,9 @@ private fun BookForm(state: StaffBookEditUiState, vm: StaffBookEditViewModel) {
         )
         TextRow(stringResource(R.string.staff_field_subtitle), f.subtitle) { v -> vm.edit { it.copy(subtitle = v) } }
         IdentifierField(stringResource(R.string.staff_field_isbn13), f.isbn13, FormField.ISBN13 in errors) { v -> vm.edit { it.copy(isbn13 = v) } }
-        IdentifierField(stringResource(R.string.isbn_set), f.isbnSet, FormField.ISBN_SET in errors) { v -> vm.edit { it.copy(isbnSet = v) } }
+        if (state.lookups.supportsIsbnSet || state.original?.isbnSet != null || f.isbnSet.isNotBlank()) {
+            IdentifierField(stringResource(R.string.isbn_set), f.isbnSet, FormField.ISBN_SET in errors) { v -> vm.edit { it.copy(isbnSet = v) } }
+        }
         IdentifierField(stringResource(R.string.staff_field_isbn10), f.isbn10, FormField.ISBN10 in errors) { v -> vm.edit { it.copy(isbn10 = v) } }
         IdentifierField(stringResource(R.string.staff_field_ean), f.ean, FormField.EAN in errors) { v -> vm.edit { it.copy(ean = v) } }
         IdentifierField(stringResource(R.string.staff_field_issn), f.issn, FormField.ISSN in errors) { v -> vm.edit { it.copy(issn = v) } }

@@ -55,6 +55,8 @@ class SharedIsbnTest {
     }
 
     @Test fun optionalStaffResultsRemainCompatible() {
+        assertFalse(json.decodeFromString<StaffLookups>("{}").supportsIsbnSet)
+        assertTrue(json.decodeFromString<StaffLookups>("""{"supports_isbn_set":true}""").supportsIsbnSet)
         assertNull(json.decodeFromString<SyncResult>("{}").nextAfter)
         assertEquals(45, json.decodeFromString<SyncResult>("""{"next_after":45}""").nextAfter)
         assertTrue(json.decodeFromString<ParentWorkResult>("{}").renumbered.isEmpty())
