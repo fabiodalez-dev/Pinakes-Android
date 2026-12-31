@@ -152,5 +152,18 @@ class CollectionsFlowTest {
         val archive = json.decodeFromString<ArchiveRecord>("""{"id":2,"fields":{},"ancestors":[],"documents":[{"url":"https://library.example/image.jpg","mime":"image/jpeg"},{"url":"https://library.example/audio.wav","mime":"audio/wav"}]}""")
         assertEquals(2, archive.documents.size)
         assertEquals("-50–20", ArchiveRecord(dateStart = -50, dateEnd = 20).datesLabel)
+        assertEquals("?–1950", ArchiveRecord(dateEnd = 1950).datesLabel)
+        assertEquals("1900", ArchiveRecord(dateStart = 1900, dateEnd = 1900).datesLabel)
+        assertEquals(null, ArchiveRecord().datesLabel)
+    }
+
+    @Test fun archiveEndYearSurvivesBothApiPayloads() {
+        val json = Json { ignoreUnknownKeys = true }
+        val payload = """{"id":7,"date_start":null,"date_end":1950}"""
+        assertEquals("?–1950", json.decodeFromString<ArchiveRecord>(payload).datesLabel)
+        assertEquals("?–1950", json.decodeFromString<StaffArchiveRow>(payload).datesLabel)
+        assertEquals("1900", StaffArchiveRow(dateStart = 1900).datesLabel)
+        assertEquals("-50–20", StaffArchiveRow(dateStart = -50, dateEnd = 20).datesLabel)
+        assertNull(StaffArchiveRow().datesLabel)
     }
 }
