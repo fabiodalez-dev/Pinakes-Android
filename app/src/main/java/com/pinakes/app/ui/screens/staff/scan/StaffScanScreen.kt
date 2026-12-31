@@ -8,6 +8,9 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -402,6 +405,17 @@ private fun ScanResultSheet(
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             when (val phase = state.phase) {
+                is ScanPhase.Volumes -> {
+                    Text(stringResource(R.string.isbn_set) + " " + phase.books.code, style = MaterialTheme.typography.titleMedium)
+                    Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                        phase.books.volumes.filter { it.id > 0 }.forEach { volume ->
+                            PinakesTextButton(listOfNotNull(volume.number, volume.title).joinToString(" · "),
+                                onClick = { onOpenExisting(volume.id) })
+                        }
+                    }
+                    PrimaryButton(stringResource(R.string.new_set_volume), onClick = { onEdit(phase.identifier.lookupCode) },
+                        modifier = Modifier.fillMaxWidth())
+                }
                 is ScanPhase.Preview -> {
                     val p = phase.preview
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
@@ -432,10 +446,12 @@ private fun ScanResultSheet(
                     ).joinToString(" · ")
                     Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     QuantityStepper(stringResource(R.string.staff_copies_to_add), quantity, { quantity = it }, enabled = !state.saving)
-                    PrimaryButton(stringResource(R.string.staff_scan_add_copy), onClick = { vm.addCopies(quantity) }, loading = state.saving,
+                    PrimaryButton(stringResource(R.string.staff_scan_add_copy), onClick = { vm.addCopies(quantity) }, enabled = phase.existing.id > 0, loading = state.saving,
                         modifier = Modifier.fillMaxWidth())
                     SecondaryButton(stringResource(R.string.staff_scan_open_existing), onClick = { onOpenExisting(phase.existing.id) },
                         enabled = !state.saving && phase.existing.id > 0, modifier = Modifier.fillMaxWidth())
+                    PinakesTextButton(stringResource(R.string.staff_scan_edit_details), onClick = { onEdit(phase.identifier.lookupCode) },
+                        enabled = !state.saving, modifier = Modifier.align(Alignment.CenterHorizontally))
                     PinakesTextButton(stringResource(R.string.staff_scan_skip), onClick = vm::skip, enabled = !state.saving,
                         modifier = Modifier.align(Alignment.CenterHorizontally))
                 }

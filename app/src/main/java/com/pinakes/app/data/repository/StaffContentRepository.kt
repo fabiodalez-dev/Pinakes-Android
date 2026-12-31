@@ -164,7 +164,7 @@ class StaffContentRepository(
 
     suspend fun fetchCover(bookId: Int): ApiResult<FetchCoverResult> = session.staffCall { api.fetchCover(bookId) }
 
-    suspend fun syncCovers(): ApiResult<SyncResult> = session.staffCall { network.longStaffContentApi().syncCovers() }
+    suspend fun syncCovers(after: Int? = null): ApiResult<SyncResult> = session.staffCall { network.longStaffContentApi().syncCovers(after) }
 
     suspend fun enrich(): ApiResult<EnrichOverview> = session.staffCall { api.enrich() }
 

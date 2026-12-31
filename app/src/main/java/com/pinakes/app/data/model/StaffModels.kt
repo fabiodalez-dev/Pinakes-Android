@@ -30,6 +30,7 @@ data class LookupOption(val value: String, val label: String)
  */
 @Serializable
 data class StaffLookups(
+    @SerialName("supports_isbn_set") val supportsIsbnSet: Boolean = false,
     val languages: List<JsonElement> = emptyList(),
     @SerialName("media_types") val mediaTypes: List<JsonElement> = emptyList(),
     val formats: List<JsonElement> = emptyList(),
@@ -161,10 +162,20 @@ data class IsbnPreview(
 }
 
 @Serializable
+data class SetVolume(val id: Int, val title: String, @SerialName("series_number") val number: String? = null)
+
+@Serializable
+data class VolumeSet(@SerialName("isbn_set") val code: String, val volumes: List<SetVolume> = emptyList())
+
+@Serializable
+data class SetOffer(@SerialName("isbn_set") val code: String, val clear: List<String> = emptyList())
+
+@Serializable
 data class IsbnLookup(
     val identifier: IsbnIdentifier = IsbnIdentifier(),
     val found: Boolean = false,
     val existing: ExistingBook? = null,
+    @SerialName("set") val volumeSet: VolumeSet? = null,
     val preview: IsbnPreview? = null,
     @SerialName("sources_checked") val sourcesChecked: List<JsonElement> = emptyList(),
 )
@@ -225,6 +236,7 @@ data class CopyOnLoan(
 
 @Serializable
 data class StaffBook(
+    @SerialName("isbn_set") val isbnSet: String? = null,
     val id: Int = 0,
     val title: String = "",
     val subtitle: String? = null,
@@ -276,6 +288,7 @@ data class StaffBook(
 /** Row of `GET /staff/books`: the public summary plus operator-only fields. */
 @Serializable
 data class StaffBookRow(
+    @SerialName("isbn_set") val isbnSet: String? = null,
     val id: Int = 0,
     val title: String = "",
     val subtitle: String? = null,

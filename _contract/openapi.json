@@ -3,7 +3,7 @@
     "info": {
         "title": "Pinakes Mobile API",
         "description": "Versioned REST/JSON API for the Pinakes mobile companion app. Every response uses the `{data, meta, error}` envelope. Authenticated endpoints require `Authorization: Bearer <token>` obtained via POST /auth/login. Send `Accept-Language` (e.g. `en-US`) to get labels and messages in that language when the installation has it; the chosen language is echoed in `Content-Language`.",
-        "version": "0.9.9",
+        "version": "1.0.0",
         "contact": {
             "name": "Pinakes",
             "url": "https://github.com/fabiodalez-dev/Pinakes"
@@ -722,6 +722,11 @@
                     "isbn13": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "isbn_set": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "ISBN shared by the volumes of a multi-volume set; not an identifier of this record alone."
                     },
                     "cover_url": {
                         "type": "string",
@@ -2318,6 +2323,10 @@
                             }
                         }
                     },
+                    "supports_isbn_set": {
+                        "type": "boolean",
+                        "description": "The server accepts isbn_set on book writes."
+                    },
                     "media_types": {
                         "type": "array",
                         "items": {
@@ -2538,6 +2547,38 @@
                                 "$ref": "#/components/schemas/ExistingBook"
                             }
                         ]
+                    },
+                    "set": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The code is the ISBN shared by the volumes of a multi-volume set: these are the ones in the catalogue. A new volume is created with this value in isbn_set and without it in isbn10/isbn13/ean.",
+                        "properties": {
+                            "isbn_set": {
+                                "type": "string"
+                            },
+                            "volumes": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        },
+                                        "series_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "preview": {
                         "oneOf": [
@@ -2807,6 +2848,12 @@
                         ]
                     },
                     "ean": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "isbn_set": {
                         "type": [
                             "string",
                             "null"
@@ -3203,6 +3250,13 @@
                             "null"
                         ]
                     },
+                    "isbn_set": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ISBN printed on a whole multi-volume set, the same on every volume."
+                    },
                     "year": {
                         "type": [
                             "integer",
@@ -3455,7 +3509,7 @@
                             "integer",
                             "null"
                         ],
-                        "description": "0 or absent = next free position."
+                        "description": "0 or absent = next free position. A number another book has on that level answers 422, with the title of that book."
                     },
                     "cover_url": {
                         "type": [
@@ -3974,6 +4028,12 @@
                                             "maxLength": 2000
                                         },
                                         "location_label": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "isbn_set": {
                                             "type": [
                                                 "string",
                                                 "null"
@@ -8245,13 +8305,13 @@
                             },
                             "borrowers": {
                                 "type": "integer",
-                                "description": "Distinct readers with at least one loan ever (\"Utenti Attivi\" on the page)."
+                                "description": "Distinct readers with at least one loan ever that was handed over; requests, reservations and cancelled or expired loans do not count (\"Utenti Attivi\" on the page)."
                             }
                         }
                     },
                     "loans_by_month": {
                         "type": "array",
-                        "description": "Last 12 months, oldest first; months without loans are absent.",
+                        "description": "The last 12 calendar months, this one included, oldest first: always 12 rows, a month without loans with total 0. Only loans that were handed over count.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -9870,7 +9930,24 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "Weighted full-text search (ISBN/EAN, title, author, subtitle, publisher, keywords, description)"
+                        "description": "Weighted full-text search or one exact filter. series: includes secondary memberships. role: takes a stored contributor role. branch: matches an active branch by name or code. Keep the same filters when following the cursor.",
+                        "examples": {
+                            "text": {
+                                "value": "Italo Calvino"
+                            },
+                            "isbn": {
+                                "value": "ISBN 978-0-306-40615-7"
+                            },
+                            "series": {
+                                "value": "series:Super ET"
+                            },
+                            "role": {
+                                "value": "role:traduttore"
+                            },
+                            "branch": {
+                                "value": "branch:Centro"
+                            }
+                        }
                     },
                     {
                         "name": "author",
@@ -11948,7 +12025,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Lookup result; found=false when no source knows the code.",
+                        "description": "Lookup result; found=false when no source knows the code, or when the catalogue holds it (`existing` or `set`) and the sources could not answer: sources_checked is then empty.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -11967,7 +12044,7 @@
                         }
                     },
                     "503": {
-                        "description": "`scrape_unavailable`: no scraping source is installed or reachable.",
+                        "description": "`scrape_unavailable`: no scraping source is installed or reachable, and the catalogue does not hold the code.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12166,7 +12243,7 @@
                         }
                     },
                     "409": {
-                        "description": "`duplicate`: meta.existing describes the record that already exists.",
+                        "description": "`duplicate`: meta.existing describes the record that already exists; meta.by_set is true when no record has the submitted code as its own and it is the ISBN of a multi-volume set: meta.existing is then null and meta.set_volume describes the most similar volume of that set, not necessarily the submitted book; meta.set_offer ({isbn_set, clear}, or null) says how to save the book as another volume of a set sold with one ISBN.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12302,7 +12379,7 @@
                         "$ref": "#/components/responses/NotFound"
                     },
                     "409": {
-                        "description": "`duplicate`: meta.existing describes the record that already exists.",
+                        "description": "`duplicate`: meta.existing describes the record that already exists; meta.by_set is true when no record has the submitted code as its own and it is the ISBN of a multi-volume set: meta.existing is then null and meta.set_volume describes the most similar volume of that set, not necessarily the submitted book; meta.set_offer ({isbn_set, clear}, or null) says how to save the book as another volume of a set sold with one ISBN.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12715,7 +12792,7 @@
                         }
                     },
                     "409": {
-                        "description": "`duplicate`: meta.existing describes the record that already exists.",
+                        "description": "`duplicate`: meta.existing describes the record that already exists; meta.by_set is true when no record has the submitted code as its own and it is the ISBN of a multi-volume set: meta.existing is then null and meta.set_volume describes the most similar volume of that set, not necessarily the submitted book; meta.set_offer ({isbn_set, clear}, or null) says how to save the book as another volume of a set sold with one ISBN.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12996,7 +13073,7 @@
                         }
                     },
                     "409": {
-                        "description": "`duplicate`: meta.existing describes the record that already exists.",
+                        "description": "`duplicate`: meta.existing describes the record that already exists; meta.by_set is true when no record has the submitted code as its own and it is the ISBN of a multi-volume set: meta.existing is then null and meta.set_volume describes the most similar volume of that set, not necessarily the submitted book; meta.set_offer ({isbn_set, clear}, or null) says how to save the book as another volume of a set sold with one ISBN.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13375,7 +13452,7 @@
                         }
                     },
                     "409": {
-                        "description": "`duplicate`: meta.existing describes the record that already exists.",
+                        "description": "`duplicate`: meta.existing describes the record that already exists; meta.by_set is true when no record has the submitted code as its own and it is the ISBN of a multi-volume set: meta.existing is then null and meta.set_volume describes the most similar volume of that set, not necessarily the submitted book; meta.set_offer ({isbn_set, clear}, or null) says how to save the book as another volume of a set sold with one ISBN.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13469,7 +13546,7 @@
                         "$ref": "#/components/responses/NotFound"
                     },
                     "409": {
-                        "description": "`duplicate`: meta.existing describes the record that already exists.",
+                        "description": "`duplicate`: meta.existing describes the record that already exists; meta.by_set is true when no record has the submitted code as its own and it is the ISBN of a multi-volume set: meta.existing is then null and meta.set_volume describes the most similar volume of that set, not necessarily the submitted book; meta.set_offer ({isbn_set, clear}, or null) says how to save the book as another volume of a set sold with one ISBN.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -17441,6 +17518,24 @@
                                                 },
                                                 "title": {
                                                     "type": "string"
+                                                },
+                                                "renumbered": {
+                                                    "type": "array",
+                                                    "description": "Books whose number in the series is not a whole number from 1 to 65535 and that got a free volume number instead. Empty when there are none.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "book_id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "series_number": {
+                                                                "type": "string"
+                                                            },
+                                                            "volume_number": {
+                                                                "type": "integer"
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -17456,7 +17551,7 @@
                         "$ref": "#/components/responses/UnprocessableEntity"
                     },
                     "409": {
-                        "description": "`conflict`, meta.reason = empty_series.",
+                        "description": "`conflict`: meta.reason = empty_series, or no reason when every book of the series is already a volume of another work, or when the series has no volume number left (message = the text).",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -18897,7 +18992,7 @@
                 "tags": [
                     "staff-content"
                 ],
-                "summary": "Fetch every missing cover (synchronous, up to 10 minutes; 1 per 2 minutes)",
+                "summary": "Sync up to five missing covers per call (10 per minute)",
                 "operationId": "staffSyncCovers",
                 "security": [
                     {
@@ -18906,7 +19001,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Totals.",
+                        "description": "Batch totals. Continue with next_after until null, even when total is zero.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -18930,10 +19025,26 @@
                                                 },
                                                 "total": {
                                                     "type": "integer"
+                                                },
+                                                "next_after": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
                                                 }
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid cursor.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Envelope"
                                 }
                             }
                         }
@@ -18950,7 +19061,18 @@
                     "500": {
                         "$ref": "#/components/responses/InternalError"
                     }
-                }
+                },
+                "parameters": [
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "required": false,
+                        "description": "Last scanned book ID, initially zero. When omitted, the call goes on from where the previous call without it stopped.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
             }
         },
         "/staff/enrich": {
@@ -19035,6 +19157,16 @@
                     }
                 ],
                 "responses": {
+                    "409": {
+                        "description": "`conflict` when another enrichment batch is running.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Envelope"
+                                }
+                            }
+                        }
+                    },
                     "200": {
                         "description": "Batch result.",
                         "content": {

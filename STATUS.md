@@ -1,5 +1,16 @@
 # Pinakes Android — Build Status
 
+## 1.17.0 (versionCode 32): volumes that share one ISBN
+
+Pairs with Pinakes 1.0.0. Works with older servers: without `supports_isbn_set` in the lookups the set ISBN field is not offered, and without `next_after` the cover sync is a single call as before.
+
+- **Set ISBN** (Pinakes #427): `isbn_set` is read on public, sync and staff books, shown on the book page and editable in the staff form. Scanning a set ISBN lists its volumes and offers *Add another volume*, prefilled from the lookup preview with the code only in the set field. A `409` with `by_set` opens the same list instead of the duplicate sheet.
+- **Local matches without external sources** (Pinakes #609): the lookup answers with `existing` and `set` even when no scraping source responds.
+- **Parent work**: the answer lists the volumes the server renumbered.
+- **Cover sync**: one confirmation follows `next_after` to the end, adds up the totals and resumes from the last completed batch after a failure.
+- **Archives** ([#65](https://github.com/fabiodalez-dev/Pinakes-Android/pull/65)): a unit with only an end year reads `?–1950`.
+- **Local cache**: Room version 5. Every earlier version is migrated without dropping offline rows, and a full catalogue sync fills the set ISBNs. Offline search matches both ISBN-10 and ISBN-13.
+
 ## 1.16.0 (versionCode 31): the staff book list filters like the website
 
 Pairs with Pinakes 0.9.9 (Mobile API 1.13.0). Works with older servers: without `staff_book_filters` in `/health` the status and wanted filters are not offered, rows carry no status, and the list behaves as in 1.15.1.

@@ -63,6 +63,17 @@ class CatalogDaoTest {
     @After
     fun teardown() = db.close()
 
+    @Test fun allFourVolumesMatchEitherSpellingEvenWhenOnlyTheFirstOwnsTheIsbn() = runBlocking {
+        val code = "9780306406157"
+        dao.upsertAll(listOf(book(1, isbn13 = code)) + (2..4).map {
+            CachedBook(id = it, title = "Book $it", isbnSet = code)
+        })
+        assertEquals(listOf(1, 2, 3, 4), search("0-306-40615-2"))
+        assertEquals(listOf(1, 2, 3, 4), search(code))
+        assertEquals("080442957x", SearchText.alternateIsbn("9780804429573"))
+        assertNull(SearchText.alternateIsbn("4006381333931"))
+    }
+
     @Test
     fun emptyByDefault() = runBlocking {
         assertEquals(0, dao.count())

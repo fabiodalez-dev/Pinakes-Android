@@ -73,9 +73,7 @@ data class StaffArchiveRow(
     @SerialName("cover_url") val coverUrl: String? = null,
     val published: Boolean = true,
 ) {
-    val datesLabel: String? get() = dateStart?.let { start ->
-        dateEnd?.takeUnless { it == start }?.let { "$start–$it" } ?: start.toString()
-    }
+    val datesLabel: String? get() = archiveDates(dateStart, dateEnd)
 }
 
 @Serializable

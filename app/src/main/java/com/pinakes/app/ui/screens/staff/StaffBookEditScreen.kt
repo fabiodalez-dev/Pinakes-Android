@@ -218,6 +218,9 @@ private fun BookForm(state: StaffBookEditUiState, vm: StaffBookEditViewModel) {
         )
         TextRow(stringResource(R.string.staff_field_subtitle), f.subtitle) { v -> vm.edit { it.copy(subtitle = v) } }
         IdentifierField(stringResource(R.string.staff_field_isbn13), f.isbn13, FormField.ISBN13 in errors) { v -> vm.edit { it.copy(isbn13 = v) } }
+        if (state.lookups.supportsIsbnSet || state.original?.isbnSet != null || f.isbnSet.isNotBlank()) {
+            IdentifierField(stringResource(R.string.isbn_set), f.isbnSet, FormField.ISBN_SET in errors) { v -> vm.edit { it.copy(isbnSet = v) } }
+        }
         IdentifierField(stringResource(R.string.staff_field_isbn10), f.isbn10, FormField.ISBN10 in errors) { v -> vm.edit { it.copy(isbn10 = v) } }
         IdentifierField(stringResource(R.string.staff_field_ean), f.ean, FormField.EAN in errors) { v -> vm.edit { it.copy(ean = v) } }
         IdentifierField(stringResource(R.string.staff_field_issn), f.issn, FormField.ISSN in errors) { v -> vm.edit { it.copy(issn = v) } }
@@ -508,6 +511,12 @@ private fun DuplicateDialog(state: StaffBookEditUiState, vm: StaffBookEditViewMo
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                state.setOffer?.let { offer ->
+                    SecondaryButton(stringResource(R.string.new_set_volume), onClick = {
+                        vm.edit { it.asVolume(offer) }
+                        vm.dismissDuplicate()
+                    }, enabled = !state.saving)
+                }
                 if (existing.id > 0) {
                     PrimaryButton(stringResource(R.string.staff_scan_open_existing), onClick = vm::openExisting)
                     SecondaryButton(stringResource(R.string.staff_scan_add_copy), onClick = vm::addCopyToExisting, enabled = !state.saving)

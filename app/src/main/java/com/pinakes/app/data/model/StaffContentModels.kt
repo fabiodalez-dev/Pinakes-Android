@@ -102,7 +102,18 @@ data class AssignResult(val assigned: Int = 0)
 data class ParentWorkRequest(val title: String)
 
 @Serializable
-data class ParentWorkResult(@SerialName("book_id") val bookId: Int = 0, val title: String = "")
+data class RenumberedVolume(
+    @SerialName("book_id") val bookId: Int,
+    @SerialName("series_number") val seriesNumber: String? = null,
+    @SerialName("volume_number") val volumeNumber: Int,
+)
+
+@Serializable
+data class ParentWorkResult(
+    @SerialName("book_id") val bookId: Int = 0,
+    val title: String = "",
+    val renumbered: List<RenumberedVolume> = emptyList(),
+)
 
 // ---------- Merges ----------
 
@@ -222,7 +233,7 @@ data class FetchCoverResult(
 )
 
 @Serializable
-data class SyncResult(val synced: Int = 0, val skipped: Int = 0, val errors: Int = 0, val total: Int = 0)
+data class SyncResult(val synced: Int = 0, val skipped: Int = 0, val errors: Int = 0, val total: Int = 0, @SerialName("next_after") val nextAfter: Int? = null)
 
 @Serializable
 data class EnrichStats(

@@ -17,7 +17,7 @@ data class PickedEntity(val id: Int, val name: String) {
 }
 
 /** Form fields that can fail validation, so the screen can point at the right one. */
-enum class FormField { TITLE, ISBN13, ISBN10, EAN, ISSN, YEAR, PAGES, COPIES, PRICE, COVER_URL, LEVEL }
+enum class FormField { TITLE, ISBN_SET, ISBN13, ISBN10, EAN, ISSN, YEAR, PAGES, COPIES, PRICE, COVER_URL, LEVEL }
 
 /** Roles the edit form treats as "authors"; the others are preserved contributors. */
 private val AUTHOR_ROLES = setOf("principale", "co-autore", "autore", "")
@@ -31,6 +31,7 @@ data class StaffBookForm(
     val title: String = "",
     val subtitle: String = "",
     val isbn13: String = "",
+    val isbnSet: String = "",
     val isbn10: String = "",
     val ean: String = "",
     val issn: String = "",
@@ -67,9 +68,17 @@ data class StaffBookForm(
     /** Pinakes 0.9.0: supplier and RDA types, sent only while their module is on. */
     val cataloguing: BookCataloguing = BookCataloguing(),
 ) {
+    fun asVolume(offer: com.pinakes.app.data.model.SetOffer): StaffBookForm = copy(
+        isbnSet = offer.code,
+        isbn13 = if ("isbn13" in offer.clear) "" else isbn13,
+        isbn10 = if ("isbn10" in offer.clear) "" else isbn10,
+        ean = if ("ean" in offer.clear) "" else ean,
+    )
+
     /** Every field that currently blocks saving. [isEdit] skips create-only checks. */
     fun validate(isEdit: Boolean = false): Set<FormField> = buildSet {
         if (title.isBlank()) add(FormField.TITLE)
+        if (isbnSet.isNotBlank() && !IsbnCodec.normalize(isbnSet).matches(Regex("[0-9]{8}|[0-9]{9}[0-9X]|[0-9]{12,14}"))) add(FormField.ISBN_SET)
         if (!IsbnCodec.isValidIsbn13OrBlank(isbn13)) add(FormField.ISBN13)
         if (!IsbnCodec.isValidIsbn10OrBlank(isbn10)) add(FormField.ISBN10)
         if (!IsbnCodec.isValidEanOrBlank(ean)) add(FormField.EAN)
@@ -101,6 +110,7 @@ data class StaffBookForm(
             title = book.title,
             subtitle = book.subtitle.orEmpty(),
             isbn13 = book.isbn13.orEmpty(),
+            isbnSet = book.isbnSet.orEmpty(),
             isbn10 = book.isbn10.orEmpty(),
             ean = book.ean.orEmpty(),
             issn = book.issn.orEmpty(),
@@ -139,7 +149,7 @@ data class StaffBookForm(
          * Bookland code into the ISBN fields. Scraped authors and publisher are sent as new
          * names: the server matches them to existing records (find-or-create), like the web form.
          */
-        fun fromPreview(preview: IsbnPreview?, identifier: Identifier?): StaffBookForm {
+        fun fromPreview(preview: IsbnPreview?, identifier: Identifier?, setCode: String? = null): StaffBookForm {
             val p = preview
             val isbn13 = (identifier as? Identifier.Isbn13)?.isbn13 ?: p?.isbn13.orEmpty()
             val isbn10 = (identifier as? Identifier.Isbn13)?.isbn10 ?: p?.isbn10.orEmpty()
@@ -147,9 +157,10 @@ data class StaffBookForm(
             return StaffBookForm(
                 title = p?.title.orEmpty(),
                 subtitle = p?.subtitle.orEmpty(),
-                isbn13 = isbn13,
-                isbn10 = isbn10,
-                ean = ean,
+                isbnSet = setCode.orEmpty(),
+                isbn13 = if (setCode == null) isbn13 else "",
+                isbn10 = if (setCode == null) isbn10 else "",
+                ean = if (setCode == null) ean else "",
                 year = p?.year?.takeIf { YEAR.matches(it.trim()) }.orEmpty(),
                 pubDate = p?.pubDate.orEmpty(),
                 edition = p?.edition.orEmpty(),
@@ -251,6 +262,7 @@ object StaffBookWrite {
     private fun textFields(f: StaffBookForm): List<Pair<String, String>> = listOf(
         "title" to f.title,
         "subtitle" to f.subtitle,
+        "isbn_set" to IsbnCodec.normalize(f.isbnSet),
         "isbn13" to IsbnCodec.normalize(f.isbn13),
         "isbn10" to IsbnCodec.normalize(f.isbn10),
         "ean" to IsbnCodec.normalize(f.ean),

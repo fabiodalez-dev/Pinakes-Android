@@ -145,7 +145,7 @@ interface StaffContentApi {
     suspend fun fetchCover(@Path("id") bookId: Int): Envelope<FetchCoverResult>
 
     @POST("staff/covers/sync")
-    suspend fun syncCovers(): Envelope<SyncResult>
+    suspend fun syncCovers(@Query("after") after: Int? = null): Envelope<SyncResult>
 
     @GET("staff/enrich")
     suspend fun enrich(): Envelope<EnrichOverview>
