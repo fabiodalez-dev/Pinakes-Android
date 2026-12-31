@@ -12025,7 +12025,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Lookup result; found=false when no source knows the code.",
+                        "description": "Lookup result; found=false when no source knows the code, or when the catalogue holds it (`existing` or `set`) and the sources could not answer: sources_checked is then empty.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12044,7 +12044,7 @@
                         }
                     },
                     "503": {
-                        "description": "`scrape_unavailable`: no scraping source is installed or reachable.",
+                        "description": "`scrape_unavailable`: no scraping source is installed or reachable, and the catalogue does not hold the code.",
                         "content": {
                             "application/json": {
                                 "schema": {

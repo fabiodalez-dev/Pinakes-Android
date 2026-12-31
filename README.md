@@ -19,21 +19,21 @@ server advertises their APIs. The five bottom navigation destinations are retain
 
 > These are **debug-signed** builds for direct sideloading, not Play Store releases. Each release bumps `versionCode`, so a newer APK installs over the previous one in place.
 
-## What's New in v1.16.0
+## What's New in v1.17.0
 
-Pinakes Android 1.16.0 follows Pinakes 0.9.9 (Mobile API 1.13.0). The staff book list gets the filters of the website's book list: available now, wanted titles or held books only (with Desiderata on), the stored status (available, on loan, reserved, not available, damaged, lost) and the supplier (with the suppliers module on). Each row also shows the status when the copy count does not say it. After a registration the message says whether the library still has to approve the account, as the server answers since Pinakes 0.9.7. On older servers the list offers only "available now" and the supplier, and the registration message is unchanged.
+Pinakes Android 1.17.0 follows Pinakes 1.0.0. Volumes sold with one ISBN are handled as a set: the book page shows the set ISBN, scanning it lists the volumes already in the catalogue and offers to add another one, and the offline search finds a book by either form of its ISBN. The server cover sync runs through every batch after one confirmation and resumes where it stopped. An archive unit with only an end year shows it. Updating keeps the offline catalogue. On older servers the set ISBN is not offered.
 
 ## What's New
 
 The complete history is on the [Releases page](https://github.com/fabiodalez-dev/Pinakes-Android/releases).
 
+### v1.16.0
+
+Follows Pinakes 0.9.9. The staff book list gets the filters of the website's book list (available now, wanted, status, supplier), and each row shows the status when the copy count does not say it.
+
 ### v1.15.1
 
 Works with every Pinakes version. A title the library archived while you still hold its copy or have a request on it says "This book is no longer in the catalogue." instead of a load error with a Retry that could only fail.
-
-### v1.15.0
-
-Follows Pinakes 0.9.6. Extending an overdue loan with a late fine accruing asks for the reason of the waiver, shows the amount accrued and keeps Save off until the reason is filled, as the server requires.
 
 ## What it is
 
