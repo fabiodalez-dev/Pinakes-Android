@@ -53,7 +53,8 @@ interface CatalogDao {
     @Query(
         """
         SELECT * FROM cached_books
-        WHERE (:q = '' OR searchKey LIKE '%' || :q || '%' ESCAPE '\')
+        WHERE (:q = '' OR searchKey LIKE '%' || :q || '%' ESCAPE '\'
+            OR (:alternate IS NOT NULL AND searchKey LIKE '%' || :alternate || '%'))
           AND (:author = '' OR author LIKE '%' || :author || '%' ESCAPE '\')
           AND (:publisher = '' OR publisher LIKE '%' || :publisher || '%' ESCAPE '\')
           AND (:language = '' OR language = :language)
@@ -77,6 +78,7 @@ interface CatalogDao {
         sort: String,
         limit: Int,
         offset: Int,
+        alternate: String? = SearchText.alternateIsbn(q),
     ): List<CachedBook>
 }
 

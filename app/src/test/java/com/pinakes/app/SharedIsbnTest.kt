@@ -63,4 +63,26 @@ class SharedIsbnTest {
         val result = json.decodeFromString<ParentWorkResult>("""{"renumbered":[{"book_id":2,"series_number":"II","volume_number":2}]}""")
         assertEquals(2, result.renumbered.single().volumeNumber)
     }
+
+    @Test fun volumeKeepsMetadataWithoutCopyingTheSetsIdentifiers() {
+        val preview = json.decodeFromString<IsbnPreview>("""{"title":"Opera","authors":["Ada"],"publisher":"P","language":"it","isbn13":"$code","ean":"$code"}""")
+        val id = requireNotNull(IsbnCodec.fromManual(code))
+        val form = StaffBookForm.fromPreview(preview, id, code)
+        assertEquals("Ada", form.authors.single().name)
+        assertEquals("P", form.publishers.single().name)
+        assertEquals("it", form.language)
+        assertEquals(code, form.isbnSet)
+        assertTrue(listOf(form.isbn10, form.isbn13, form.ean).all { it.isEmpty() })
+        assertEquals(code, StaffBookForm.fromPreview(null, id, code).isbnSet)
+        assertEquals(code, StaffBookForm.fromPreview(preview, id).isbn13)
+    }
+
+    @Test fun conflictDuringSaveOffersVolumesInsteadOfAnUnrelatedCopy() {
+        val id = requireNotNull(IsbnCodec.fromManual(code))
+        val meta = Meta(bySet = true, setVolume = SetVolume(3, "Three"))
+        val phase = ScanPhase.conflict(id, meta, ExistingBook(id = 9)) as ScanPhase.Volumes
+        assertEquals(3, phase.books.volumes.single().id)
+        assertEquals(code, phase.books.code)
+        assertTrue(ScanPhase.conflict(id, null, ExistingBook(id = 9)) is ScanPhase.Duplicate)
+    }
 }

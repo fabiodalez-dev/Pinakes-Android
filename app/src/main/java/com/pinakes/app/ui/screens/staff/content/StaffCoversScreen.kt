@@ -32,6 +32,7 @@ import androidx.lifecycle.viewModelScope
 import com.pinakes.app.R
 import com.pinakes.app.data.model.EnrichOverview
 import com.pinakes.app.data.model.MissingCover
+import com.pinakes.app.data.model.SyncResult
 import com.pinakes.app.data.network.ApiResult
 import com.pinakes.app.data.network.ErrorCodes
 import com.pinakes.app.data.repository.StaffContentRepository
@@ -74,11 +75,34 @@ data class CoversUiState(
     val loop: CoverLoop? = null,
     val looping: Boolean = false,
     val syncing: Boolean = false,
-    val nextAfter: Int? = null,
+    val syncProgress: SyncResult = SyncResult(),
     val enriching: Boolean = false,
     val message: StaffMessage? = null,
     val forbidden: Boolean = false,
 )
+
+/** Start at zero, independent of the shared server cursor. Resume only completed pages. */
+internal suspend fun syncCoverPages(
+    start: SyncResult,
+    fetch: suspend (Int) -> ApiResult<SyncResult>,
+    progress: (SyncResult) -> Unit,
+): ApiResult<SyncResult> {
+    var sum = start
+    while (true) {
+        val after = sum.nextAfter ?: 0
+        val page = when (val result = fetch(after)) {
+            is ApiResult.Success -> result.data
+            is ApiResult.Failure -> return result
+        }
+        if (page.nextAfter != null && page.nextAfter <= after) {
+            return ApiResult.Failure(ErrorCodes.SERVER_ERROR, "")
+        }
+        sum = SyncResult(sum.synced + page.synced, sum.skipped + page.skipped,
+            sum.errors + page.errors, sum.total + page.total, page.nextAfter)
+        progress(sum)
+        if (sum.nextAfter == null) return ApiResult.Success(sum)
+    }
+}
 
 /**
  * Covers and bulk enrichment. The default action is the per-book loop over the missing covers,
@@ -104,7 +128,7 @@ class StaffCoversViewModel @Inject constructor(private val content: StaffContent
                     missing = (missing as? ApiResult.Success)?.let { m -> m.data.totalCount ?: m.data.items.size } ?: it.missing,
                     enrich = (enrich as? ApiResult.Success)?.data ?: it.enrich,
                     forbidden = (missing as? ApiResult.Failure)?.isForbidden() == true || (enrich as? ApiResult.Failure)?.isForbidden() == true,
-                    message = (missing as? ApiResult.Failure)?.toStaffMessage(R.string.staff_error_load),
+                    message = it.message ?: (missing as? ApiResult.Failure)?.toStaffMessage(R.string.staff_error_load),
                 )
             }
         }
@@ -116,7 +140,7 @@ class StaffCoversViewModel @Inject constructor(private val content: StaffContent
     }
 
     fun startLoop() {
-        if (loopJob?.isActive == true) return
+        if (_state.value.syncing || loopJob?.isActive == true) return
         _state.update { it.copy(looping = true, loop = CoverLoop()) }
         loopJob = viewModelScope.launch {
             val books = ArrayList<MissingCover>()
@@ -168,13 +192,15 @@ class StaffCoversViewModel @Inject constructor(private val content: StaffContent
     }
 
     fun sync() {
-        if (_state.value.syncing) return
+        if (_state.value.syncing || _state.value.looping) return
         _state.update { it.copy(syncing = true) }
         viewModelScope.launch {
-            val res = content.syncCovers(_state.value.nextAfter)
+            val res = syncCoverPages(_state.value.syncProgress, { content.syncCovers(it) }) { page ->
+                _state.update { it.copy(syncProgress = page) }
+            }
             _state.update {
                 when (res) {
-                    is ApiResult.Success -> it.copy(syncing = false, nextAfter = res.data.nextAfter, message = StaffMessage(if (res.data.nextAfter == null) R.string.staff_covers_sync_done else R.string.covers_more, args = listOf(res.data.synced, res.data.total)))
+                    is ApiResult.Success -> it.copy(syncing = false, syncProgress = SyncResult(), message = StaffMessage(R.string.staff_covers_sync_done, args = listOf(res.data.synced, res.data.total)))
                     is ApiResult.Failure -> it.copy(syncing = false, forbidden = res.isForbidden(), message = res.toStaffMessage(R.string.staff_error_save))
                 }
             }
@@ -243,12 +269,14 @@ fun StaffCoversScreen(onNavigateUp: () -> Unit) {
                 if (state.looping) {
                     SecondaryButton(stringResource(R.string.staff_covers_stop), onClick = vm::cancelLoop, modifier = Modifier.fillMaxWidth())
                 } else {
-                    PrimaryButton(stringResource(R.string.staff_covers_fetch_missing), onClick = vm::startLoop, enabled = state.missing != 0,
+                    PrimaryButton(stringResource(R.string.staff_covers_fetch_missing), onClick = vm::startLoop, enabled = !state.syncing && state.missing != 0,
                         modifier = Modifier.fillMaxWidth().testTag("covers-loop"))
                 }
-                SecondaryButton(stringResource(if (state.nextAfter == null) R.string.staff_covers_server_sync else R.string.continue_sync), onClick = { confirm = "sync" }, enabled = !state.syncing && !state.looping,
+                SecondaryButton(stringResource(if (state.syncProgress.nextAfter == null) R.string.staff_covers_server_sync else R.string.continue_sync), onClick = { confirm = "sync" }, enabled = !state.syncing && !state.looping,
                     modifier = Modifier.fillMaxWidth())
-                if (state.syncing) Text(stringResource(R.string.staff_long_job_running), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (state.syncing) Text(
+                    if (state.syncProgress.nextAfter == null) stringResource(R.string.staff_long_job_running)
+                    else stringResource(R.string.covers_more, state.syncProgress.synced, state.syncProgress.total), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                 FormSectionTitle(stringResource(R.string.staff_enrich_title))
                 state.enrich?.let { e ->

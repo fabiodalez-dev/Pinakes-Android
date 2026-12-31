@@ -181,10 +181,9 @@ class StaffBookEditViewModel @Inject constructor(
         when (val res = staff.isbnLookup(identifier.lookupCode)) {
             is ApiResult.Success -> _state.update {
                 it.copy(
-                    form = if (res.data.volumeSet != null) StaffBookForm(isbnSet = res.data.volumeSet.code)
-                        else StaffBookForm.fromPreview(res.data.preview, identifier),
-                    duplicate = res.data.existing.takeIf { res.data.volumeSet == null },
-                    lookupNoteRes = if (res.data.preview == null) R.string.staff_scan_not_found_manual else null,
+                    // The scanner already offered the duplicate actions. A save still checks for a 409.
+                    form = StaffBookForm.fromPreview(res.data.preview, identifier, res.data.volumeSet?.code),
+                    lookupNoteRes = if (res.data.preview == null && res.data.volumeSet == null) R.string.staff_scan_not_found_manual else null,
                     loading = false,
                 )
             }

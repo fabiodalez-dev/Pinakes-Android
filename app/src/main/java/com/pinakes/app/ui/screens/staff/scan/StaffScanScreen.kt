@@ -446,12 +446,14 @@ private fun ScanResultSheet(
                     ).joinToString(" · ")
                     Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     QuantityStepper(stringResource(R.string.staff_copies_to_add), quantity, { quantity = it }, enabled = !state.saving)
-                    PrimaryButton(stringResource(R.string.staff_scan_add_copy), onClick = { vm.addCopies(quantity) }, loading = state.saving,
+                    PrimaryButton(stringResource(R.string.staff_scan_add_copy), onClick = { vm.addCopies(quantity) }, enabled = phase.existing.id > 0, loading = state.saving,
                         modifier = Modifier.fillMaxWidth())
                     SecondaryButton(stringResource(R.string.staff_scan_open_existing), onClick = { onOpenExisting(phase.existing.id) },
                         enabled = !state.saving && phase.existing.id > 0, modifier = Modifier.fillMaxWidth())
                     PinakesTextButton(stringResource(R.string.staff_scan_edit_details), onClick = { onEdit(phase.identifier.lookupCode) },
                         enabled = !state.saving, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    PinakesTextButton(stringResource(R.string.staff_scan_skip), onClick = vm::skip, enabled = !state.saving,
+                        modifier = Modifier.align(Alignment.CenterHorizontally))
                 }
                 is ScanPhase.NotFound -> {
                     Text(stringResource(R.string.staff_scan_not_found), style = MaterialTheme.typography.titleMedium)

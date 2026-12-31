@@ -149,7 +149,7 @@ data class StaffBookForm(
          * Bookland code into the ISBN fields. Scraped authors and publisher are sent as new
          * names: the server matches them to existing records (find-or-create), like the web form.
          */
-        fun fromPreview(preview: IsbnPreview?, identifier: Identifier?): StaffBookForm {
+        fun fromPreview(preview: IsbnPreview?, identifier: Identifier?, setCode: String? = null): StaffBookForm {
             val p = preview
             val isbn13 = (identifier as? Identifier.Isbn13)?.isbn13 ?: p?.isbn13.orEmpty()
             val isbn10 = (identifier as? Identifier.Isbn13)?.isbn10 ?: p?.isbn10.orEmpty()
@@ -157,9 +157,10 @@ data class StaffBookForm(
             return StaffBookForm(
                 title = p?.title.orEmpty(),
                 subtitle = p?.subtitle.orEmpty(),
-                isbn13 = isbn13,
-                isbn10 = isbn10,
-                ean = ean,
+                isbnSet = setCode.orEmpty(),
+                isbn13 = if (setCode == null) isbn13 else "",
+                isbn10 = if (setCode == null) isbn10 else "",
+                ean = if (setCode == null) ean else "",
                 year = p?.year?.takeIf { YEAR.matches(it.trim()) }.orEmpty(),
                 pubDate = p?.pubDate.orEmpty(),
                 edition = p?.edition.orEmpty(),

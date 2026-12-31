@@ -22,6 +22,12 @@ object SearchText {
     fun fold(text: String?): String =
         Normalizer.normalize(text.orEmpty(), Normalizer.Form.NFD).replace(COMBINING, "").lowercase(Locale.ROOT)
 
+    // A first volume can own the identifier directly, with no isbnSet or second spelling.
+    fun alternateIsbn(q: String): String? {
+        val isbn = IsbnCodec.fromManual(q) as? com.pinakes.app.data.staff.Identifier.Isbn13 ?: return null
+        return if (q.length == 10) isbn.isbn13 else isbn.isbn10?.lowercase(Locale.ROOT)
+    }
+
     /** The stored search key of one catalogue row. */
     fun key(
         title: String?,

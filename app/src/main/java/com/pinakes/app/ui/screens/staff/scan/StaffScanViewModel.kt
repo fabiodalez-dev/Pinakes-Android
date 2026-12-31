@@ -36,6 +36,16 @@ sealed interface ScanPhase {
     data class Volumes(val identifier: Identifier, val books: com.pinakes.app.data.model.VolumeSet) : ScanPhase
     data class Duplicate(val identifier: Identifier, val existing: ExistingBook) : ScanPhase
     data class NotFound(val identifier: Identifier) : ScanPhase
+    companion object {
+        fun conflict(identifier: Identifier, meta: com.pinakes.app.data.model.Meta?, existing: ExistingBook): ScanPhase {
+            if (meta?.bySet != true) return Duplicate(identifier, existing)
+            val set = com.pinakes.app.data.model.VolumeSet(
+                meta.setOffer?.code ?: identifier.lookupCode, listOfNotNull(meta.setVolume),
+            )
+            return Volumes(identifier, set)
+        }
+    }
+
     /** The server could not be reached: scanning needs a connection. */
     data object Offline : ScanPhase
 }
@@ -207,8 +217,9 @@ class StaffScanViewModel @Inject constructor(
                     res.isForbidden() -> _state.update { it.copy(saving = false, forbidden = true) }
                     // Someone added it meanwhile (race with the lookup): offer the duplicate actions.
                     res.isDuplicate() -> _state.update {
-                        it.copy(saving = false, phase = if (res.meta?.bySet == true) ScanPhase.NotFound(phase.identifier)
-                            else ScanPhase.Duplicate(phase.identifier, staff.existingBook(res) ?: ExistingBook(title = form.title)))
+                        it.copy(saving = false, phase = ScanPhase.conflict(
+                            phase.identifier, res.meta, staff.existingBook(res) ?: ExistingBook(title = form.title),
+                        ))
                     }
                     else -> _state.update {
                         it.copy(saving = false, message = res.serverMessage(), messageRes = R.string.staff_error_save)

@@ -1184,7 +1184,7 @@
   "staff_covers_rate_wait": "Waiting a moment: the server limits how many covers are fetched per minute.",
   "staff_covers_stop": "Stop",
   "staff_covers_server_sync": "Sync all covers on the server",
-  "staff_covers_server_sync_body": "The server fetches every missing cover in one go. It can take up to ten minutes; keep the app open.",
+  "staff_covers_server_sync_body": "The app automatically requests missing covers in batches. Keep this screen open until it finishes.",
   "staff_covers_sync_done": "Covers synced: %1$d of %2$d",
   "staff_long_job_running": "Working on the server, this can take a few minutes…",
   "staff_enrich_title": "Enrichment",
